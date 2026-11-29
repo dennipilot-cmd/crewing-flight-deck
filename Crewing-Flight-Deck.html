@@ -13,8 +13,9 @@
    COLOUR white / ink, amber for days off, periwinkle for away, deep indigo for multi-day stays, red for today
    TYPE Archivo expanded 800 for the month and day numbers, Archivo for text
    LAYOUT header with month and three icons, totals line, grid of week rows, floating pill nav */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1012);--ink:light-dark(#111,#f0f0f2);--mut:light-dark(#6b6f78,#9da1aa);--line:light-dark(#eceef2,#24262b);--soft:light-dark(#f3f5f9,#1a1c21);--red:light-dark(#e4002b,#ff4d63);--ok:light-dark(#0b7a3e,#46c47d);
---off:light-dark(#f2b33a,#d99a22);--offInk:#2b1c00;--fl:light-dark(#e4e9fd,#1f2647);--flInk:light-dark(#2d3c91,#c2cbff);--stay:light-dark(#2b3784,#4c5bc4);--sb:light-dark(#fcebc4,#3b3014);--sbInk:light-dark(#4a3500,#f3d58d);--oth:light-dark(#eee8fb,#2a2440);--othInk:light-dark(#4b3a85,#d6caff)}
+:root{color-scheme:light dark;--bg:#fff;--ink:#111;--mut:#6b6f78;--line:#eceef2;--soft:#f3f5f9;--red:#e4002b;--ok:#0b7a3e;--off:#f2b33a;--fl:#e4e9fd;--flInk:#2d3c91;--stay:#2b3784;--sb:#fcebc4;--sbInk:#4a3500;--oth:#eee8fb;--othInk:#4b3a85;--offInk:#2b1c00}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1012;--ink:#f0f0f2;--mut:#9da1aa;--line:#24262b;--soft:#1a1c21;--red:#ff4d63;--ok:#46c47d;--off:#d99a22;--fl:#1f2647;--flInk:#c2cbff;--stay:#4c5bc4;--sb:#3b3014;--sbInk:#f3d58d;--oth:#2a2440;--othInk:#d6caff}}
+:root[data-theme=dark]{--bg:#0f1012;--ink:#f0f0f2;--mut:#9da1aa;--line:#24262b;--soft:#1a1c21;--red:#ff4d63;--ok:#46c47d;--off:#d99a22;--fl:#1f2647;--flInk:#c2cbff;--stay:#4c5bc4;--sb:#3b3014;--sbInk:#f3d58d;--oth:#2a2440;--othInk:#d6caff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
