@@ -417,8 +417,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-        if: steps.page.outputs.found == 'yes'
+    
+
 
       - uses: gradle/actions/setup-gradle@v4
         if: steps.page.outputs.found == 'yes'
