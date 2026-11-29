@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crewing Flight Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm everyday tool for one pilot
+   IDEA the paper month roster: a strip per day saying where you sleep, boxes for each duty
+   PICTURE the full month grid itself, filling the screen; tap a flight for the trip sheet
+   COLOUR white / ink, amber for days off, periwinkle for away, deep indigo for multi-day stays, red for today
+   TYPE Archivo expanded 800 for the month and day numbers, Archivo for text
+   LAYOUT header with month and three icons, totals line, grid of week rows, floating pill nav */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1012);--ink:light-dark(#111,#f0f0f2);--mut:light-dark(#6b6f78,#9da1aa);--line:light-dark(#eceef2,#24262b);--soft:light-dark(#f3f5f9,#1a1c21);--red:light-dark(#e4002b,#ff4d63);--ok:light-dark(#0b7a3e,#46c47d);
+--off:light-dark(#f2b33a,#d99a22);--offInk:#2b1c00;--fl:light-dark(#e4e9fd,#1f2647);--flInk:light-dark(#2d3c91,#c2cbff);--stay:light-dark(#2b3784,#4c5bc4);--sb:light-dark(#fcebc4,#3b3014);--sbInk:light-dark(#4a3500,#f3d58d);--oth:light-dark(#eee8fb,#2a2440);--othInk:light-dark(#4b3a85,#d6caff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(14px,3vw)}
+button{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.warn{color:var(--red)}
+button.link{border:0;padding:0 4px;min-height:32px;text-decoration:underline;color:var(--mut);font-weight:500;background:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select,textarea{font:16px Archivo,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--mut);border-radius:8px;min-height:44px;padding:8px 10px;width:100%}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{font-size:14px;color:var(--mut)}
+.t{font-variant-numeric:tabular-nums;white-space:nowrap}
+.view{display:none}.view.on{display:block}
+h2{font-stretch:112%;font-weight:800;font-size:clamp(26px,5vw,34px);line-height:1.05;letter-spacing:-.02em;margin:0}
+h3{font-size:17px;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+h3 small{font-weight:500;color:var(--mut);font-size:14px}
+/* calendar header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 0 6px}
+.month{display:flex;align-items:center;gap:2px}
+.month h1{font-stretch:112%;font-weight:800;font-size:clamp(28px,7vw,40px);letter-spacing:-.02em;line-height:1;margin:0 6px 0 0;white-space:nowrap}
+.month button{border:0;background:none;min-height:44px;min-width:36px;padding:0 6px;font-size:22px;color:var(--mut)}
+.icons{display:flex;gap:8px}
+.ic{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic.me{border:2px solid var(--flInk);color:var(--flInk);background:var(--fl);font-size:14px;font-weight:700}
+.sum{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:17px;font-weight:600;padding:6px 0 12px}
+.sum i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:0}
+/* grid */
+.dow,.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dow{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
+.dow span{text-align:center;font-size:13px;font-weight:600;color:var(--mut);padding:6px 0}
+.wk{border-bottom:1px solid var(--line);grid-auto-rows:auto;min-height:clamp(118px,17vh,180px);align-content:start;row-gap:3px;padding-bottom:8px}
+.num{grid-row:1;text-align:center;padding:8px 0 4px;font-weight:600;font-size:16px;cursor:pointer;min-height:40px;border:0;background:none;border-radius:0}
+.num.o{color:var(--mut);opacity:.6}
+.num span{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:50%}
+.num.td span{background:var(--ink);color:var(--bg)}
+.num.sel span{box-shadow:0 0 0 2px var(--red)}
+.band{grid-row:2;margin:0 1px;height:24px;border-radius:5px;display:grid;place-items:center;font:700 12px/1 Archivo,sans-serif;font-stretch:110%;letter-spacing:.02em;white-space:nowrap;overflow:hidden;cursor:pointer}
+.band.off{background:var(--off);color:var(--offInk)}
+.band.loc{background:var(--fl);color:var(--flInk)}
+.band.stay{background:var(--stay);color:#fff}
+.evs{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-flow:row dense;row-gap:3px;margin-top:2px}
+.box{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;margin:0 1px;border-radius:4px;padding:3px 3px 3px 4px;font-size:11px;line-height:1.2;font-stretch:80%;letter-spacing:-.01em;border-left:3px solid;cursor:pointer;overflow:hidden;text-align:left;min-height:0;font-weight:500}
+.box b{display:block;font-size:11.5px;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}
+.box .rt{font-weight:700;display:block;overflow-wrap:anywhere}
+.box .tm{font-variant-numeric:tabular-nums;display:block;opacity:.85;overflow-wrap:anywhere}
+.k{font-style:normal;display:inline-block;font:800 10px/1 Archivo,sans-serif;padding:2px 3px;border-radius:3px;margin-right:3px;vertical-align:1px;font-stretch:100%}
+.k.C{background:#0f7b5a;color:#fff}.k.O{background:#b4561b;color:#fff}.k.P,.k.F{background:#666;color:#fff}
+.box.fl.kC{border-left:5px solid #0f7b5a}.box.fl.kO{border-left:5px solid #c25e1c}
+.box.fl{background:var(--fl);color:var(--flInk);border-color:var(--flInk)}
+.box.sb{background:var(--sb);color:var(--sbInk);border-color:var(--sbInk)}
+.box.ot{background:var(--oth);color:var(--othInk);border-color:var(--othInk)}
+@media(min-width:700px){.box{font-size:13px;padding:5px 7px;font-stretch:100%}.box b{font-size:15px}.band{font-size:13px;height:26px}}
+@media(max-width:380px){.box{padding:2px 2px 2px 3px;font-size:10.5px;font-stretch:75%}.box b{font-size:11px}}
+.samp{font-size:14px;color:var(--mut);padding:12px 0}
+/* pill nav */
+nav.pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;gap:4px;padding:6px;border-radius:999px;background:var(--bg);box-shadow:0 6px 24px rgb(0 0 0/.18);border:1px solid var(--line)}
+nav.pill a{display:grid;place-items:center;width:62px;height:52px;border-radius:999px;color:var(--ink);text-decoration:none}
+nav.pill a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.pill a[aria-current=page]{background:var(--stay);color:#fff}
+/* trip sheet */
+.back{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
+.sheet{border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.sh-top{padding:18px 20px;background:var(--stay);color:#fff}
+.sh-top .note{color:#fff;opacity:.8}
+.route{font-stretch:125%;font-weight:800;font-size:clamp(36px,9vw,60px);line-height:1;letter-spacing:-.02em;margin:8px 0 2px}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(7em,1fr));gap:8px;margin-top:14px}
+.stat div{background:rgb(255 255 255/.12);border-radius:10px;padding:8px 10px}
+.stat span{display:block;font-size:13px;opacity:.8}
+.stat b{font-stretch:120%;font-size:20px;white-space:nowrap}
+.sh-sec{padding:16px 20px;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.r,th.r{text-align:right}
+.scroll{overflow-x:auto}
+.checks{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.checks li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;font-size:15px}
+.pill2{font:700 12px/1 Archivo,sans-serif;padding:5px 7px;border-radius:999px;white-space:nowrap;border:1px solid}
+.pill2.ok{color:var(--ok)}.pill2.bad{color:var(--red)}.pill2.info{color:var(--mut)}
+.seats{display:flex;flex-wrap:wrap;gap:5px}
+.seat{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font:700 12px Archivo,sans-serif;border:1px solid var(--line)}
+.seat.on{background:var(--stay);color:#fff;border-color:var(--stay)}
+.kbig{display:inline-block;font:800 13px/1 Archivo,sans-serif;padding:6px 9px;border-radius:999px;margin-bottom:10px;background:#fff;color:#111}
+.kbig.C{background:#16a37b;color:#fff}.kbig.O{background:#e07a35;color:#fff}
+.big{font-stretch:120%;font-weight:800;font-size:22px}
+.stars{color:#c99700;letter-spacing:2px}
+.kv{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 12px;font-size:15px;margin:8px 0 0}
+.kv dt{color:var(--mut)}.kv dd{margin:0}
+/* other views */
+.page{padding-top:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:16px}
+.panel{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.meter{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 9em;gap:6px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.mbar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.mbar i{display:block;height:100%;background:var(--stay)}.mbar i.hi{background:var(--red)}
+.meter .v{text-align:right;white-space:nowrap}
+.meter .p{grid-column:1/-1;font-size:14px;color:var(--mut);margin-top:-4px}
+@media(max-width:560px){.meter{grid-template-columns:minmax(0,1fr) auto}.meter .mbar{grid-column:1/-1;order:3}}
+.paytot{margin:14px 0 6px;padding:16px 18px;border-radius:14px;background:var(--stay);color:#fff;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}
+.paytot .note{color:#fff;opacity:.85}
+.paytot b{font-stretch:120%;font-weight:800;font-size:clamp(30px,8vw,44px);white-space:nowrap;line-height:1.05}
+tr.tot td{font-weight:800;border-bottom:2px solid var(--ink);font-size:16px}
+.sum button{border:0;background:none;padding:0;min-height:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:4px}
+.banner{background:var(--fl);color:var(--flInk);border-radius:14px;padding:14px 16px;margin:6px 0 10px;display:grid;gap:10px;font-size:15px;font-weight:500}
+.call{position:fixed;inset:0;z-index:20;background:rgb(10 14 40/.72);display:grid;place-items:center;padding:16px}
+.callc{width:min(440px,100%);background:var(--bg);color:var(--ink);border-radius:22px;overflow:hidden;box-shadow:0 20px 60px rgb(0 0 0/.4)}
+.callh{background:var(--stay);color:#fff;padding:22px 22px 18px}
+.callh .note{color:#fff;opacity:.85}
+.ring{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.ring i{width:12px;height:12px;border-radius:50%;background:#46e08a;box-shadow:0 0 0 0 rgb(70 224 138/.7)}
+@media(prefers-reduced-motion:no-preference){.ring i{animation:pulse 1.2s infinite}@keyframes pulse{to{box-shadow:0 0 0 14px rgb(70 224 138/0)}}}
+.callb{padding:16px 22px 20px;display:grid;gap:10px}
+.callb .kv{margin:0}
+.sbbox{background:var(--sb);color:var(--sbInk);border-radius:12px;padding:12px 14px;margin-top:14px;display:grid;gap:8px;font-size:15px}
+.code{font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere;background:var(--soft);border-radius:8px;padding:10px;max-height:90px;overflow:auto}
+.days{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.days span{border:1px solid var(--ok);color:var(--ok);border-radius:6px;padding:4px 8px;font-weight:700;font-size:14px;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px}
+.seg button{border:0;min-height:38px;padding:0 14px;border-radius:999px;background:none;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.card{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 12px 12px 0;border:1px solid var(--line);border-radius:12px;margin-top:10px;background:var(--bg);width:100%;text-align:left;font-weight:400}
+.card .bar{align-self:stretch;border-radius:12px 0 0 12px}
+dialog{border:0;border-radius:16px;padding:0;width:min(620px,96vw);background:var(--bg);color:var(--ink);box-shadow:0 10px 40px rgb(0 0 0/.3)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+.dlg{padding:18px 20px;max-height:88vh;overflow:auto}
+.dlg fieldset{border:0;border-top:1px solid var(--line);margin:16px 0 0;padding:10px 0 0}
+.dlg legend{font-weight:800;font-size:16px;padding:0}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.rows>div{display:grid;gap:6px;align-items:end;margin-top:6px}
+.legs>div{grid-template-columns:repeat(4,minmax(0,1fr)) 44px}
+.crew>div{grid-template-columns:7.5em minmax(0,1fr) 44px}
+.pax>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+.rows button{padding:0;min-height:44px}
+.legs input{text-transform:uppercase;padding:8px 6px}
+.err{color:var(--red);font-weight:600;font-size:15px;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9;font-size:15px;max-width:92vw}
+.toast.on{display:flex}
+.toast button{min-height:34px;border-color:var(--bg);background:none;color:var(--bg)}
+@media(prefers-reduced-motion:no-preference){.view.on{animation:in .18s ease-out}@keyframes in{from{opacity:0}}}
+</style>
+</head>
+<body>
+<main class="wrap">
+ <section class="view" id="v-calendar">
+  <div class="top">
+   <div class="month"><button id="mPrev" aria-label="Previous month">‹</button><h1 id="mTitle"></h1><button id="mNext" aria-label="Next month">›</button></div>
+   <div class="icons">
+    <button class="ic" id="goLimits" aria-label="Flight and duty limits"><svg viewBox="0 0 24 24"><path d="M6 20v-6M12 20V8M18 20v-10"/></svg></button>
+    <button class="ic" id="goImport" aria-label="Import roster"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 7.9"/><path d="M12 12v8M9 15l3-3 3 3"/></svg></button>
+    <button class="ic me" id="goMe" aria-label="Profile and settings"></button>
+   </div>
+  </div>
+  <div class="banner" id="oldBar" hidden><span>You're seeing a roster saved from an earlier version. Load the new sample with the Telluride trip, Doha, Tokyo and December trips, FBOs, charter and owner trips, crew, hotels and pay?</span><div class="row"><button class="pri" id="loadNew">Load new sample</button><button id="keepMine">Keep mine</button></div></div>
+  <div class="sum" id="sum"></div>
+  <div class="dow"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+  <div id="weeks"></div>
+  <div class="samp" id="samp" hidden>Sample roster: crew, passengers and bookings are made up. <button class="link" id="clearSample">Clear it</button></div>
+ </section>
+
+ <section class="view" id="v-trip">
+  <div class="back"><button id="backBtn">‹ Calendar</button><button id="editTrip">Edit</button></div>
+  <div id="tripBody"></div>
+ </section>
+
+ <section class="view page" id="v-limits">
+  <div class="back"><button class="backCal">‹ Calendar</button></div>
+  <h2>Limits</h2>
+  <p class="note">Rolling totals now, and the highest point planned ahead. Defaults are typical GCAA values: check them against your OM-A.</p>
+  <div id="meters"></div>
+  <details style="margin-top:16px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Edit limits</summary><div class="f2" id="limEdit"></div></details>
+ </section>
+
+ <section class="view page" id="v-pay">
+  <div class="back"><button class="backCal">‹ Calendar</button></div>
+  <h2 id="payTitle">Pay</h2>
+  <div class="paytot"><span class="note">Estimated pay for the month, tax free</span><b id="payTotal"></b></div>
+  <div class="scroll"><table id="payTable"></table></div>
+  <h3 style="margin-top:22px">Nights away from base <small id="awayN"></small></h3>
+  <div class="days" id="awayDays"></div>
+  <details style="margin-top:18px" open><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Your package</summary>
+   <div class="f2" id="payEdit"></div>
+   <p class="note">Defaults follow a typical advertised UAE package for a BD700 (Global) FO: AED 45,000 a month including AED 10,000 housing, plus USD 150 per diem when out of base. Change them to match your ExecuJet contract.</p>
+  </details>
+ </section>
+
+ <section class="view page" id="v-import">
+  <div class="back"><button class="backCal">‹ Calendar</button></div>
+  <h2>Import roster</h2>
+  <div class="grid2">
+   <div class="panel">
+    <h3>Paste or screenshot</h3>
+    <p class="note">Claude reads the roster and turns it into duties for you to check first.</p>
+    <label for="rText">Roster text</label><textarea id="rText" placeholder="30NOV FLT OMDW 0500 OTHH 0610 …"></textarea>
+    <label for="rImg" id="rImgL">Screenshot</label><input type="file" id="rImg" accept="image/*">
+    <div class="row" style="margin-top:12px"><button class="pri" id="aiBtn">Read roster</button><span id="aiMsg" class="note"></span></div>
+   </div>
+   <div class="panel">
+    <h3>Calendar file</h3>
+    <label for="icsIn">Import .ics</label><input type="file" id="icsIn" accept=".ics,text/calendar">
+    <div class="row" style="margin-top:12px"><button id="icsOut">Export to phone calendar</button></div>
+    <p class="note" id="icsMsg"></p>
+   </div>
+  </div>
+  <div id="preview"></div>
+ </section>
+
+ <section class="view page" id="v-crew">
+  <h2>Crew and family</h2>
+  <div class="grid2">
+   <div class="panel">
+    <h3>Your share code</h3>
+    <p class="note">Your free days for the next 60 days. Send it to crew, friends or family.</p>
+    <div class="code" id="myCode"></div>
+    <div class="row" style="margin-top:10px"><button class="pri" id="copyCode">Copy my code</button><button id="copyText">Copy roster as text</button></div>
+   </div>
+   <div class="panel">
+    <h3>Compare days off</h3>
+    <label for="theirCode">Paste someone's code</label><textarea id="theirCode" style="min-height:70px" placeholder="CREW1:…"></textarea>
+    <div class="row" style="margin-top:8px"><button class="pri" id="cmpBtn">Find days we're both free</button></div>
+    <div id="cmpOut"></div>
+   </div>
+   <div class="panel">
+    <h3>People you fly with <small>next 60 days</small></h3>
+    <div id="crewMates"></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="view page" id="v-me">
+  <h2>Profile</h2>
+  <div class="grid2">
+   <div class="panel">
+    <label for="myName">Your name</label><input id="myName" placeholder="e.g. Den">
+    <label>Times shown in</label>
+    <div class="seg" role="group" aria-label="Time zone"><button id="tzL">Dubai (UTC+4)</button><button id="tzU">UTC</button></div>
+    <p class="note" style="margin-top:12px">Global 6000 · First Officer · Dubai base</p>
+   </div>
+   <div class="panel">
+    <h3>Backup and app</h3>
+    <div class="row"><button id="bkOut">Copy backup</button><button id="resetSample">Reset to sample roster</button></div>
+    <label for="bkIn">Restore a backup</label><textarea id="bkIn" style="min-height:60px" placeholder="Paste backup text"></textarea>
+    <div class="row" style="margin-top:8px"><button id="bkRestore">Restore</button><span id="bkMsg" class="note"></span></div>
+    <div id="installW" hidden style="margin-top:14px"><button class="pri" id="installBtn">Install as desktop app</button></div>
+    <p class="note" id="storeNote" style="margin-top:12px"></p>
+   </div>
+  </div>
+ </section>
+</main>
+
+<nav class="pill" aria-label="Views">
+ <a href="#calendar" aria-label="Calendar"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></a>
+ <a href="#crew" aria-label="Crew and family"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 6 4.8"/></svg></a>
+ <a href="#add" id="addNav" aria-label="Add duty"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
+</nav>
+
+<dialog id="dlg"><form class="dlg" id="dForm">
+ <h2 id="dTitle" style="font-size:26px">Add duty</h2>
+ <div class="f2">
+  <div><label for="dType">Type</label><select id="dType"></select></div>
+  <div><label for="dDate">Date</label><input type="date" id="dDate" required></div>
+  <div class="tm"><label for="dStart" id="dStartL">Report</label><input type="time" id="dStart"></div>
+  <div class="tm"><label for="dEnd" id="dEndL">Off duty</label><input type="time" id="dEnd"></div>
+ </div>
+ <div id="sbW" class="sbbox" hidden><b>Standby callouts</b><span id="sbInfo"></span><div class="row"><button type="button" id="sbNow">Simulate a callout now</button><label class="row" style="margin:0;font-weight:500;gap:8px"><input type="checkbox" id="sbAuto" style="width:22px;min-height:22px"> Surprise me during this standby</label></div></div>
+ <div id="dDaysW"><label for="dDays">Number of days</label><input type="number" id="dDays" min="1" max="60" value="1"></div>
+ <div id="flt">
+  <fieldset><legend>Sectors <span class="note" id="legTz"></span></legend>
+   <div class="rows legs"><div class="note" style="font-size:13px"><span>From</span><span>To</span><span>Off blocks</span><span>On blocks</span><span></span></div></div>
+   <div class="rows legs" id="legRows"></div><button type="button" id="addLeg" style="margin-top:8px">+ Sector</button>
+   <div class="f2"><div><label for="mTrip">Trip / flight no.</label><input id="mTrip"></div><div><label for="mTail">Aircraft</label><input id="mTail" placeholder="Registration or fleet no."></div></div>
+   <div class="f2"><div><label for="mKind">Trip type</label><select id="mKind"><option>Charter</option><option>Owner</option><option>Positioning</option><option>Ferry</option></select></div><div><label for="mClient">Client / mission</label><input id="mClient" placeholder="e.g. VIP, corporate"></div></div>
+  </fieldset>
+  <fieldset><legend>Crew <span class="note">max 3 pilots, 2 cabin crew</span></legend><div class="rows crew" id="crewRows"></div><button type="button" id="addCrew" style="margin-top:8px">+ Crew member</button></fieldset>
+  <fieldset><legend>Passengers <span class="note">max 13 seats</span></legend><div class="rows pax" id="paxRows"></div><button type="button" id="addPax" style="margin-top:8px">+ Passenger</button></fieldset>
+  <fieldset><legend>Layover hotel</legend>
+   <label for="hName">Hotel</label><input id="hName">
+   <div class="f2"><div><label for="hStars">Rating</label><select id="hStars"><option value="5">5 star</option><option value="4">4 star</option></select></div><div><label for="hCity">City</label><input id="hCity"></div>
+   <div><label for="hNights">Nights</label><input type="number" id="hNights" min="0" max="30"></div><div><label for="hRef">Booking ref</label><input id="hRef"></div></div>
+  </fieldset>
+  <fieldset><legend>Ground</legend>
+   <label for="mDepFbo">Departure FBO</label><input id="mDepFbo" placeholder="e.g. ExecuJet FBO, DWC">
+   <label for="mArrFbo">Arrival FBO</label><input id="mArrFbo">
+   <label for="mBackup">Backup airport / FBO</label><input id="mBackup" placeholder="e.g. Montrose (KMTJ) · Black Canyon Jet Center">
+   <label for="mCatering">Catering</label><input id="mCatering">
+   <label for="mTransport">Crew transport</label><input id="mTransport">
+  </fieldset>
+ </div>
+ <label for="dNote">Notes</label><input id="dNote">
+ <div class="err" id="dErr" hidden></div>
+ <div class="row" style="margin-top:18px;justify-content:space-between">
+  <button type="button" class="warn" id="dDel">Delete</button>
+  <div class="row"><button type="button" id="dCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
+ </div>
+</form></dialog>
+
+<div class="call" id="call" hidden role="dialog" aria-modal="true" aria-labelledby="callT"><div class="callc">
+ <div class="callh"><div class="ring"><i></i>Crew control calling</div><h2 id="callT" style="color:#fff;margin:10px 0 4px"></h2><div class="note" id="callS"></div></div>
+ <div class="callb"><dl class="kv" id="callKv"></dl><div class="row" style="justify-content:flex-end"><button id="callView" class="pri">Accept and view trip</button></div></div>
+</div></div>
+<div class="toast" id="toast"><span id="toastT"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const TYPES={FLT:['Flight','fl'],POS:['Positioning','fl'],ASB:['Airport standby','sb'],HSB:['Home standby','sb'],SIM:['Simulator','ot'],GND:['Ground training','ot'],MED:['Medical','ot'],OFC:['Office','ot'],OFF:['Day off','off'],AL:['Annual leave','off'],SCK:['Sick','off'],LO:['Layover','loc']};
+const CODE={ASB:'ASBY',HSB:'HSBY',SIM:'SIM',GND:'GND',MED:'MED',OFC:'OFC',OFF:'OFF',AL:'LEAVE',SCK:'SICK'};
+const ALLDAY=['OFF','AL','SCK','LO'],FREE=['OFF','AL'],NODUTY=['OFF','AL','SCK','HSB','LO'];
+const ROLES={CPT:'Captain',FO:'First Officer',RP:'Relief pilot',CC:'Cabin crew'},PILOT=['CPT','FO','RP'];
+const MAXP=3,MAXC=2,SEATS=13,BASE='DWC';
+const IATA={OMDW:'DWC',OMDB:'DXB',OMAA:'AUH',OMSJ:'SHJ',OTHH:'DOH',OTBD:'DOH',OBBI:'BAH',OKKK:'KWI',OEJN:'JED',OERK:'RUH',OOMS:'MCT',OLBA:'BEY',LLBG:'TLV',HECA:'CAI',RJTT:'HND',RJAA:'NRT',VABB:'BOM',VIDP:'DEL',WSSS:'SIN',WSSL:'XSP',VHHH:'HKG',ZBAA:'PEK',VTBS:'BKK',LFMN:'NCE',LFPB:'LBG',LFPG:'CDG',EGGW:'LTN',EGLF:'FAB',EGLL:'LHR',EGKB:'BQH',LSGG:'GVA',LSZH:'ZRH',LIRA:'CIA',LIML:'LIN',LEMD:'MAD',LEPA:'PMI',EDDM:'MUC',LOWW:'VIE',LTFM:'IST',UUWW:'VKO',FAOR:'JNB',FALA:'HLA',FACT:'CPT',HKJK:'NBO',KTEB:'TEB',KVNY:'VNY',YSSY:'SYD',FMMI:'TNR',HUEN:'EBB',EINN:'SNN',KTEX:'TEX',CYYR:'YYR',KMTJ:'MTJ',BIKF:'KEF',CYQX:'YQX'};
+const LIMS=[{k:'d7',label:'Duty, 7 days',h:60,days:7,kind:'duty'},{k:'d28',label:'Duty, 28 days',h:190,days:28,kind:'duty'},{k:'f28',label:'Flight time, 28 days',h:100,days:28,kind:'flt'},{k:'f365',label:'Flight time, 12 months',h:1000,days:365,kind:'flt'},{k:'fcy',label:'Flight time, calendar year',h:900,days:0,kind:'flt'}];
+const PAYDEF=[{k:'basic',label:'Basic salary (AED / month)',v:35000},{k:'housing',label:'Housing allowance (AED / month)',v:10000},{k:'transport',label:'Transport allowance (AED / month)',v:0},{k:'pd',label:'Per diem (USD / night away)',v:150},{k:'fx',label:'USD to AED rate',v:3.6725},{k:'other',label:'Other this month (AED)',v:0}];
+const FDPL=[{k:'fdpB',label:'Max FDP, 2 pilots (h)',h:13},{k:'fdpA',label:'Max FDP, 3 pilots augmented (h)',h:16}];
+const H=3600e3,D=86400e3,M=6e4,$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VER=9;
+let S={duties:[],tz:1,name:'',lim:{},pay:{},sample:false,ver:VER},prev=null,ref=null,editing=null,mOff=0,selId=null;
+const off=()=>S.tz?4*H:0,tzl=()=>S.tz?'Dubai':'UTC';
+const key=t=>new Date(t+off()).toISOString().slice(0,10);
+const keyL=t=>new Date(t+4*H).toISOString().slice(0,10);
+const isAll=d=>ALLDAY.includes(d.type);
+const dk=d=>isAll(d)?keyL(d.start):key(d.start);
+const dkEnd=d=>isAll(d)?keyL(d.end-1):key(d.end-1);
+const hm=t=>new Date(t+off()).toISOString().slice(11,16);
+const hhmm=t=>hm(t).replace(':','');
+const toT=(date,time)=>Date.parse(date+'T'+(time||'00:00')+':00Z')-off();
+const addDays=(k,n)=>new Date(Date.parse(k+'T00:00Z')+n*D).toISOString().slice(0,10);
+const fmtDay=(k,o={weekday:'long',day:'numeric',month:'long'})=>new Date(k+'T00:00Z').toLocaleDateString('en-GB',{...o,timeZone:'UTC'});
+const hrs=ms=>{const m=Math.round(ms/M);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+const hrsLong=ms=>{const m=Math.round(ms/M);return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const ia=c=>IATA[c]||c;
+const block=d=>(d.legs||[]).reduce((a,l)=>a+Math.max(0,l.on-l.off),0);
+const route=(d,f=ia)=>{const l=d.legs||[];return l.length?[l[0].dep,...l.map(x=>x.arr)].map(f).join('-'):''};
+const dest=d=>{const l=d.legs||[];return l.length?l[l.length-1].arr:''};
+const isFlt=d=>d.type==='FLT'||d.type==='POS';
+const sorted=()=>[...S.duties].sort((a,b)=>a.start-b.start);
+const today=()=>key(Date.now());
+
+function sampleRoster(){
+ const b=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z'),out=[];
+ const at=(d,h,m=0)=>b+d*D+h*H+m*M;
+ const day=(d,type,n=1,note='')=>out.push({id:uid(),type,start:at(d,-4),end:at(d+n,-4),legs:[],note});
+ const duty=(d,type,s,e,note='')=>out.push({id:uid(),type,start:at(d,s),end:at(d,e),legs:[],note});
+ const FBO={OMDW:'ExecuJet FBO, Dubai South (DWC)',OTHH:'Qatar Executive FBO, Doha',RJTT:'Haneda business aviation terminal',LSGG:'Jet Aviation Geneva',EGLF:'Farnborough Airport business aviation terminal',LFMN:'Nice Côte d\'Azur business aviation terminal',OLBA:'Beirut executive aviation terminal',OOMS:'Muscat executive aviation terminal',KTEX:'Telluride Regional Airport Authority FBO (sole FBO)',EINN:'Shannon business aviation terminal',CYYR:'Irving Aviation, Goose Bay'};
+ const flt=(d,legs,m,note='')=>{const L=legs.map(([dep,arr,o,mins])=>({dep,arr,off:at(d,...o),on:at(d,...o)+mins*M}));delete m.handling;m.kind=m.kind||(/owner/i.test(m.client)?'Owner':'Charter');m.depFbo=FBO[L[0].dep]||'';m.arrFbo=FBO[L.at(-1).arr]||'';out.push({id:uid(),type:'FLT',start:L[0].off-75*M,end:L.at(-1).on+30*M,legs:L,m,note})};
+ const crew2=[{r:'CPT',n:'Capt. Rami Haddad'},{r:'FO',n:'You'},{r:'CC',n:'Leila Mansour'}];
+ const crew3=[{r:'CPT',n:'Capt. Rami Haddad'},{r:'FO',n:'You'},{r:'RP',n:'FO Daniel Okafor'},{r:'CC',n:'Leila Mansour'},{r:'CC',n:'Anna Kovač'}];
+ const crewB=[{r:'CPT',n:'Capt. Laure Moreau'},{r:'FO',n:'You'},{r:'CC',n:'Hana Yusuf'}];
+ const pax=[{n:'Mr K. Al Rashid',note:'Lead passenger · no nuts'},{n:'Mrs S. Al Rashid',note:'Vegetarian'},{n:'Mr J. Whitfield',note:'Advisor'},{n:'Ms P. Laurent',note:'Assistant'},{n:'Mr A. Siddiqui',note:'Security'},{n:'Mr T. Brandt',note:'Security'}];
+ const paxOwnG=[{n:'Mr K. Al Rashid',note:'Owner · lead passenger'},{n:'Mr J. Whitfield',note:'Advisor'},{n:'Mr A. Siddiqui',note:'Security'}];
+ const paxCA=[{n:'Mr D. Laurentis',note:'Charter client · lead passenger · no nuts'},{n:'Mrs C. Laurentis',note:'Vegetarian'},{n:'Mr P. Moreno',note:'CEO'},{n:'Ms I. Sato',note:'Interpreter'},{n:'Mr B. Okoye',note:'Security'},{n:'Mr G. Fischer',note:'Security'}];
+ const paxCB=[{n:'Mr R. Khoury',note:'Charter client · chairman'},{n:'Ms Y. Saab',note:'Legal counsel'}];
+ const paxCC=[{n:'Mr D. Kwan',note:'Charter client · CFO'},{n:'Ms E. Novak',note:'Finance director'},{n:'Mr S. Mehta',note:'Analyst'}];
+ const T='Private charter · Laurentis group';
+ day(-12,'OFF',3);duty(-9,'HSB',4,16);duty(-8,'OFC',5,12,'Ops admin');day(-7,'OFF',2);
+ flt(-5,[['OMDW','LSGG',[4,0],400]],{trip:'EJ2588',tail:'Fleet 2',client:'Owner flight',crew:crewB,pax:paxOwnG,hotel:{n:'Four Seasons Hotel des Bergues',s:5,city:'Geneva',nights:2,ref:'FS-30117'},handling:'Jet Aviation Geneva',catering:'Light lunch',transport:'Hotel car'});
+ day(-4,'LO',1,'Geneva');
+ flt(-3,[['LSGG','OMDW',[9,0],370]],{trip:'EJ2589',tail:'Fleet 2',client:'Owner flight',crew:crewB,pax:paxOwnG,hotel:null,handling:'ExecuJet FBO, DWC',catering:'Lunch',transport:'Crew car'});
+ day(-2,'OFF',2);
+ flt(1,[['OMDW','OTHH',[5,0],70]],{trip:'EJ2611',tail:'Fleet 1',client:T,crew:crew2,pax:paxCA,hotel:{n:'Mandarin Oriental Doha',s:5,city:'Doha, Msheireb',nights:2,ref:'MO-48213'},handling:'Qatar Executive FBO',catering:'Light breakfast, Arabic coffee, dates',transport:'Hotel car from FBO'},'Passengers at DWC 08:30 local');
+ day(2,'LO',1,'Doha');
+ flt(3,[['OTHH','RJTT',[20,30],585]],{trip:'EJ2612',tail:'Fleet 1',client:T,crew:crew3,pax:paxCA,hotel:{n:'The Peninsula Tokyo',s:5,city:'Tokyo, Marunouchi',nights:3,ref:'PEN-77120'},handling:'Haneda business aviation terminal',catering:'Dinner and breakfast, Japanese and Western',transport:'Hotel limousine'},'Relief FO joins in Doha');
+ day(5,'LO',2,'Tokyo');
+ flt(7,[['RJTT','OMDW',[1,0],695]],{trip:'EJ2613',tail:'Fleet 1',client:T,crew:crew3,pax:paxCA.slice(0,4),hotel:null,handling:'ExecuJet FBO, DWC',catering:'Brunch and light dinner',transport:'Crew car home'},'Westbound headwinds, long sector');
+ day(8,'OFF',3);duty(11,'HSB',4,16);duty(12,'GND',5,13,'CRM recurrent');
+ flt(13,[['OMDW','OLBA',[17,30],220]],{trip:'EJ2640',tail:'Fleet 2',client:'Corporate charter · Khoury Holdings',crew:crewB,pax:paxCB,hotel:{n:'Four Seasons Beirut',s:5,city:'Beirut',nights:1,ref:'FS-88410'},handling:'Executive handling, Beirut',catering:'Dinner',transport:'Hotel car'});
+ flt(14,[['OLBA','OMDW',[21,0],200]],{trip:'EJ2641',tail:'Fleet 2',client:'Corporate charter · Khoury Holdings',crew:crewB,pax:paxCB,hotel:null,handling:'ExecuJet FBO, DWC',catering:'Light snacks',transport:'Crew car'});
+ duty(16,'MED',6,8,'Class 1 renewal');
+ const dd=k=>Math.round((Date.parse(k+'T00:00:00Z')-b)/D);
+ const crewL=[{r:'CPT',n:'Capt. Rami Haddad'},{r:'FO',n:'You'},{r:'CC',n:'Leila Mansour'},{r:'CC',n:'Hana Yusuf'}];
+ const paxL=[{n:'Mr K. Al Rashid',note:'Lead passenger'},{n:'Mrs S. Al Rashid',note:'Vegetarian'},{n:'Master O. Al Rashid',note:'Child, 9'},{n:'Miss L. Al Rashid',note:'Child, 12'},{n:'Ms R. Ortega',note:'Nanny'},{n:'Mr A. Siddiqui',note:'Security'},{n:'Mr T. Brandt',note:'Security'},{n:'Mr J. Whitfield',note:'Advisor'}];
+ const X='Owner flight · New Year';
+ flt(dd('2026-12-25'),[['OMDW','EGLF',[4,30],455]],{trip:'EJ2690',tail:'Fleet 1',client:X,crew:crewL,pax:paxL,hotel:{n:'The Langham, London',s:5,city:'London, Marylebone',nights:2,ref:'LGH-51904'},handling:'Farnborough Airport FBO',catering:'Breakfast and lunch, children\'s menu',transport:'Hotel car from FBO'},'Christmas Day departure');
+ day(dd('2026-12-26'),'LO',1,'London');
+ flt(dd('2026-12-27'),[['EGLF','LFMN',[10,0],110]],{trip:'EJ2691',tail:'Fleet 1',client:X,crew:crewL,pax:paxL,hotel:{n:'Hôtel Negresco',s:5,city:'Nice, Promenade des Anglais',nights:2,ref:'NEG-22018'},handling:'Nice business aviation terminal',catering:'Light lunch',transport:'Hotel car'});
+ day(dd('2026-12-28'),'LO',1,'Nice');
+ flt(dd('2026-12-29'),[['LFMN','OMDW',[11,30],370]],{trip:'EJ2692',tail:'Fleet 1',client:X,crew:crewL,pax:paxL.slice(0,6),hotel:null,handling:'ExecuJet FBO, DWC',catering:'Lunch and afternoon tea',transport:'Crew car home'});
+ day(dd('2026-12-30'),'OFF',1);
+ const crewT=[{r:'CPT',n:'Capt. Rami Haddad'},{r:'FO',n:'You'},{r:'RP',n:'FO Daniel Okafor'},{r:'CC',n:'Leila Mansour'},{r:'CC',n:'Hana Yusuf'}];
+ const paxT=[{n:'Mr K. Al Rashid',note:'Lead passenger · ski holiday'},{n:'Mrs S. Al Rashid',note:'Vegetarian'},{n:'Master O. Al Rashid',note:'Child, 9'},{n:'Miss L. Al Rashid',note:'Child, 12'},{n:'Ms R. Ortega',note:'Nanny'},{n:'Mr A. Siddiqui',note:'Security'},{n:'Mr T. Brandt',note:'Security'},{n:'Ms N. Haddad',note:'Guest'}];
+ const TT='Owner flight · Telluride ski trip';
+ day(dd('2026-12-16'),'OFF',1);
+ flt(dd('2026-12-17'),[['OMDW','EINN',[2,0],435],['EINN','KTEX',[10,15],570]],{trip:'EJ2670',tail:'Fleet 1',client:TT,backup:'Montrose (KMTJ) · Black Canyon Jet Center or Atlantic Aviation · 10,000 ft runway, 5,759 ft elevation, no curfew · about 1.5 h by road to Telluride',crew:crewT,pax:paxT,
+  hotel:{n:'Madeline Hotel & Residences, Auberge Collection',s:5,city:'Telluride, Mountain Village',nights:5,ref:'MAD-61427'},
+  tech:[{apt:'EINN',fbo:'Shannon business aviation terminal',tasks:'Fuel, catering uplift, US CBP preclearance (about 45 min on the ground)'}],
+  catering:'Breakfast DWC; lunch and dinner uplift in Shannon (CBP-compliant)',transport:'Hotel cars from FBO, about 15 min'},'Arrive TEX in daylight: day VFR only, no night ops');
+ day(dd('2026-12-18'),'LO',4,'Telluride');
+ flt(dd('2026-12-22'),[['KTEX','CYYR',[15,30],285],['CYYR','OMDW',[21,15],630]],{trip:'EJ2671',tail:'Fleet 1',client:TT,backup:'Montrose (KMTJ) · Black Canyon Jet Center or Atlantic Aviation · 10,000 ft runway, 5,759 ft elevation, no curfew · about 1.5 h by road to Telluride',crew:crewT,pax:paxT,hotel:null,
+  tech:[{apt:'CYYR',fbo:'Irving Aviation, Goose Bay (24/7, quick turns)',tasks:'Full fuel uplift for the Atlantic crossing, about 60 min on the ground'}],
+  catering:'Breakfast uplift Telluride; dinner and breakfast uplift Goose Bay',transport:'Crew car home'},'Depart TEX with reduced fuel (high, short runway); fill up in Goose Bay');
+ day(dd('2026-12-23'),'OFF',1);
+ duty(dd('2026-12-24'),'HSB',4,16,'Christmas Eve standby · trip brief for EJ2690');
+ flt(dd('2026-12-31'),[['OMDW','OOMS',[5,0],70],['OOMS','OMDW',[8,0],65]],{trip:'EJ2695',tail:'Fleet 2',client:'Corporate charter · Kwan Capital',crew:[{r:'CPT',n:'Capt. Laure Moreau'},{r:'FO',n:'You'},{r:'CC',n:'Anna Kovač'}],pax:paxCC,hotel:null,handling:'Muscat executive terminal',catering:'Breakfast',transport:'Crew car'},'Quick turn, home for New Year');
+ return out;
+}
+
+const store={
+ async load(){
+  let db=null;try{db=await claude.use('db')}catch(e){}
+  if(db){try{const u=await claude.use('user');const id=await u.id();ref=db.collection('data/users/'+id).doc('roster');
+   const r=await Promise.race([ref.get(),new Promise((_,j)=>setTimeout(()=>j('t'),10000))]);
+   const v=r&&(typeof r.data==='function'?r.data():(r.data!==undefined?r.data:r));return v&&Array.isArray(v.duties)?v:null}catch(e){ref=null}}
+  try{const v=JSON.parse(localStorage.getItem('g6k-roster3'));if(v&&v.duties)return v}catch(e){}
+  return null},
+ save(){const v=JSON.parse(JSON.stringify(S));if(S.sample){v.duties=[];v.sample=false}
+  if(ref)ref.set(v).catch(()=>toast('Could not save to your account. Kept on this device.'));
+  try{localStorage.setItem('g6k-roster3',JSON.stringify(v))}catch(e){}}
+};
+function commit(label){S.sample=false;store.save();render();if(label)toast(label)}
+function snap(){prev=JSON.stringify(S)}
+function toast(t){$('toastT').textContent=t;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),5000)}
+$('undo').onclick=()=>{if(prev){S=JSON.parse(prev);prev=null;store.save();render()}$('toast').classList.remove('on')};
+
+/* calendar */
+function dayMap(){const m={};for(const d of S.duties){if(isAll(d)){for(let t=d.start;t<d.end;t+=D)(m[keyL(t)]??=[]).push(d)}else(m[key(d.start)]??=[]).push(d)}for(const k in m)m[k].sort((a,b)=>a.start-b.start);return m}
+function whereAt(k){const t=Date.parse(k+'T23:59Z')-off();let w=null;for(const d of sorted()){if(isFlt(d)&&d.legs?.length&&d.legs[0].off<=t)w=dest(d)}return w}
+function bandFor(k,ds){
+ const a=ds.find(d=>FREE.includes(d.type)||d.type==='SCK');if(a)return{l:CODE[a.type],c:'off'};
+ const f=ds.filter(isFlt);if(f.length){const x=ia(dest(f.at(-1)));return x===BASE?null:{l:x,c:'loc'}}
+ const w=whereAt(k);if(w&&ia(w)!==BASE&&ds.every(d=>d.type==='LO'))return{l:ia(w),c:'loc'};
+ return null}
+function boxHTML(d,col,span){
+ const plus=dkEnd(d)!==dk(d)?'+1':'';
+ const tm=`${hhmm(d.start)}-\u200b${hhmm(d.end)}${plus}`;
+ const kind=TYPES[d.type][1];
+ const rtx=route(d).replace(/-/g,'-\u200b');
+ const inner=isFlt(d)?`<b>${esc(d.m?.trip||d.type)}</b><span class="rt">${esc(rtx)}</span><span class="tm">${tm}</span>`:`<b>${esc(CODE[d.type]||d.type)}</b><span class="tm">${tm}</span>`;
+ const kk=d.m?.kind?' k'+d.m.kind[0]:'';
+ return `<button class="box ${kind}${kk}" data-id="${esc(d.id)}" style="grid-column:${col}/span ${span}" aria-label="${esc(TYPES[d.type][0]+' '+(route(d)||'')+' '+tm)}">${inner}</button>`}
+function renderCal(){
+ const n=new Date(),f=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth()+mOff,1)),Y=f.getUTCFullYear(),Mo=f.getUTCMonth();
+ $('mTitle').textContent=f.toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'}).toUpperCase();
+ const first=f.toISOString().slice(0,10),start=addDays(first,-f.getUTCDay()),dim=new Date(Date.UTC(Y,Mo+1,0)).getUTCDate(),wks=Math.ceil((f.getUTCDay()+dim)/7);
+ const dm=dayMap(),t=today(),mon=first.slice(0,7);
+ let fl=0,bl=0,offd=0;const kc={C:0,O:0};
+ for(let i=0;i<dim;i++){const k=addDays(first,i),ds=dm[k]||[];ds.filter(isFlt).forEach(d=>{fl+=(d.legs||[]).length;bl+=block(d);const q=d.m?.kind?.[0];if(q in kc)kc[q]++});if(ds.some(d=>FREE.includes(d.type)))offd++}
+ $('sum').innerHTML=`<span><i style="background:var(--fl);box-shadow:inset 0 0 0 2px var(--flInk)"></i>FLT · ${fl} · ${hrsLong(bl)}</span><span><i style="background:var(--off)"></i>OFF · ${offd}</span><span><i style="background:#0f7b5a;border-radius:2px;width:6px;height:16px;vertical-align:-2px"></i>Charter · ${kc.C}</span><span><i style="background:#c25e1c;border-radius:2px;width:6px;height:16px;vertical-align:-2px"></i>Owner · ${kc.O}</span><button id="sumPay" aria-label="See pay for this month">PAY · AED ${Math.round(payFor(first).total).toLocaleString('en-US')}</button>`;
+ let h='';
+ for(let w=0;w<wks;w++){
+  const keys=Array.from({length:7},(_,i)=>addDays(start,w*7+i));
+  let row=keys.map((k,i)=>`<button class="num ${k.slice(0,7)!==mon?'o':''} ${k===t?'td':''}" data-day="${k}" style="grid-column:${i+1}" aria-label="${fmtDay(k)}"><span>${+k.slice(8)}</span></button>`).join('');
+  const bands=keys.map(k=>bandFor(k,dm[k]||[]));
+  for(let i=0;i<7;){const b=bands[i];if(!b){i++;continue}let j=i+1;while(j<7&&bands[j]&&bands[j].l===b.l&&bands[j].c===b.c)j++;
+   const c=b.c==='loc'&&j-i>1?'stay':b.c;row+=`<div class="band ${c}" data-day="${keys[i]}" style="grid-column:${i+1}/span ${j-i}">${esc(b.l)}</div>`;i=j}
+  const seen=new Set();let ev='';
+  keys.forEach((k,i)=>{(dm[k]||[]).filter(d=>!isAll(d)).forEach(d=>{if(seen.has(d.id))return;seen.add(d.id);const e=keys.indexOf(dkEnd(d));const span=Math.max(1,(e<0?7:e+1)-i);ev+=boxHTML(d,i+1,Math.min(span,7-i))})});
+  h+=`<div class="wk">${row}${ev?`<div class="evs">${ev}</div>`:''}</div>`}
+ $('weeks').innerHTML=h;
+ $('samp').hidden=!S.sample;
+ $('goMe').textContent=(S.name||'Me').trim().slice(0,3)||'Me';
+}
+
+/* pay */
+const pv=k=>S.pay?.[k]??PAYDEF.find(x=>x.k===k).v;
+function payFor(first){const Y=+first.slice(0,4),Mo=+first.slice(5,7)-1,dim=new Date(Date.UTC(Y,Mo+1,0)).getUTCDate(),away=[];
+ for(let i=0;i<dim;i++){const k=addDays(first,i),w=whereAt(k);if(w&&!['DWC','DXB'].includes(ia(w)))away.push([k,ia(w)])}
+ const pdAED=away.length*pv('pd')*pv('fx');
+ return{away,pdAED,total:pv('basic')+pv('housing')+pv('transport')+pdAED+pv('other')}}
+const aed=v=>'AED '+Math.round(v).toLocaleString('en-US');
+function renderPay(){const n=new Date(),f=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth()+mOff,1)),first=f.toISOString().slice(0,10),P=payFor(first);
+ $('payTitle').textContent='Pay · '+f.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+ $('payTotal').textContent=aed(P.total);
+ $('payTable').innerHTML=`<tbody><tr><td>Basic salary</td><td class="r t">${aed(pv('basic'))}</td></tr><tr><td>Housing allowance</td><td class="r t">${aed(pv('housing'))}</td></tr>${pv('transport')?`<tr><td>Transport allowance</td><td class="r t">${aed(pv('transport'))}</td></tr>`:''}
+ <tr><td>Per diem<div class="note">${P.away.length} nights × USD ${pv('pd')} × ${pv('fx')}</div></td><td class="r t">${aed(P.pdAED)}</td></tr>${pv('other')?`<tr><td>Other</td><td class="r t">${aed(pv('other'))}</td></tr>`:''}<tr class="tot"><td>Total</td><td class="r t">${aed(P.total)}</td></tr></tbody>`;
+ $('awayN').textContent=P.away.length+' nights';
+ $('awayDays').innerHTML=P.away.map(([k,c])=>`<span>${esc(fmtDay(k,{day:'numeric',month:'short'}))} · ${esc(c)}</span>`).join('')||'<span style="border-color:var(--line);color:var(--mut)">None this month</span>';
+ $('payEdit').innerHTML=PAYDEF.map(x=>`<div><label for="pay-${x.k}">${x.label}</label><input type="number" step="any" id="pay-${x.k}" data-p="${x.k}" value="${pv(x.k)}"></div>`).join('')}
+
+/* standby callouts */
+const DESTS=[
+ ['OTHH','Doha',[['Mandarin Oriental Doha',5],['The Ritz-Carlton Doha',5]]],
+ ['OERK','Riyadh',[['Four Seasons Hotel Riyadh at Kingdom Centre',5],['The Ritz-Carlton Riyadh',5]]],
+ ['OEJN','Jeddah',[['The Ritz-Carlton Jeddah',5],['Waldorf Astoria Jeddah Qasr Al Sharq',5]]],
+ ['OBBI','Bahrain',[['Four Seasons Hotel Bahrain Bay',5],['The Ritz-Carlton Bahrain',5]]],
+ ['OKKK','Kuwait',[['Four Seasons Hotel Kuwait at Burj Alshaya',5],['JW Marriott Kuwait City',5]]],
+ ['OOMS','Muscat',[['Al Bustan Palace, a Ritz-Carlton Hotel',5],['The Chedi Muscat',5]]],
+ ['OLBA','Beirut',[['Four Seasons Hotel Beirut',5],['Phoenicia Hotel Beirut',5]]],
+ ['HECA','Cairo',[['Four Seasons Hotel Cairo at Nile Plaza',5],['The Nile Ritz-Carlton',5]]],
+ ['LTFM','Istanbul',[['Çırağan Palace Kempinski',5],['The Peninsula Istanbul',5]]],
+ ['LFPB','Paris',[['The Peninsula Paris',5],['Le Bristol Paris',5]]],
+ ['EGGW','London',[['The Langham, London',5],['The Dorchester',5]]],
+ ['LSGG','Geneva',[['Four Seasons Hotel des Bergues',5],['Hotel President Geneva',5]]],
+ ['LFMN','Nice',[['Hôtel Negresco',5],['Hôtel Le Royal Monceau Nice',4]]],
+ ['LIML','Milan',[['Park Hyatt Milan',5],['Mandarin Oriental Milan',5]]],
+ ['EDDM','Munich',[['Mandarin Oriental Munich',5],['Hotel Bayerischer Hof',5]]],
+ ['VABB','Mumbai',[['The Taj Mahal Palace',5],['The Oberoi Mumbai',5]]],
+ ['VIDP','Delhi',[['The Leela Palace New Delhi',5],['The Oberoi New Delhi',5]]],
+ ['WSSL','Singapore',[['Raffles Hotel Singapore',5],['Marina Bay Sands',5]]],
+ ['VHHH','Hong Kong',[['The Peninsula Hong Kong',5],['Four Seasons Hotel Hong Kong',5]]],
+ ['RJTT','Tokyo',[['The Peninsula Tokyo',5],['Aman Tokyo',5]]],
+ ['FAOR','Johannesburg',[['The Saxon Hotel',5],['Four Seasons The Westcliff',5]]],
+ ['FACT','Cape Town',[['One&Only Cape Town',5],['The Silo Hotel',5]]],
+ ['HKJK','Nairobi',[['Hemingways Nairobi',5],['Fairmont The Norfolk',5]]],
+ ['VTBS','Bangkok',[['The Peninsula Bangkok',5],['Mandarin Oriental Bangkok',5]]],
+ ['LEMD','Madrid',[['Four Seasons Hotel Madrid',5],['Mandarin Oriental Ritz Madrid',5]]],
+ ['LOWW','Vienna',[['Hotel Sacher Wien',5],['Park Hyatt Vienna',5]]]];
+const LL={OMDW:[24.896,55.161],OTHH:[25.273,51.608],OERK:[24.958,46.699],OEJN:[21.680,39.157],OBBI:[26.271,50.634],OKKK:[29.227,47.969],OOMS:[23.593,58.284],OLBA:[33.821,35.488],HECA:[30.122,31.406],LTFM:[41.262,28.742],LFPB:[48.969,2.441],EGGW:[51.875,-0.368],LSGG:[46.238,6.109],LFMN:[43.658,7.216],LIML:[45.445,9.277],EDDM:[48.354,11.786],VABB:[19.089,72.868],VIDP:[28.556,77.100],WSSL:[1.417,103.868],VHHH:[22.309,113.915],RJTT:[35.552,139.780],FAOR:[-26.139,28.246],FACT:[-33.965,18.602],HKJK:[-1.319,36.928],VTBS:[13.690,100.750],LEMD:[40.472,-3.561],LOWW:[48.110,16.570]};
+Object.assign(IATA,{OERK:'RUH',OEJN:'JED',OBBI:'BAH',OKKK:'KWI',HECA:'CAI',LTFM:'IST',LIML:'LIN',VTBS:'BKK',LEMD:'MAD',LOWW:'VIE'});
+const CAPTS=['Capt. Rami Haddad','Capt. Laure Moreau','Capt. Omar Farouk','Capt. Erik Lindqvist'],RPS=['FO Daniel Okafor','FO Priya Nair'],CCS=['Leila Mansour','Anna Kovač','Hana Yusuf','Sofia Reyes'];
+const LEADS=[['Mr V. Castellane','Charter'],['Ms A. Okonkwo','Charter'],['Mr L. Brennan','Charter'],['Mr T. Nakamura','Charter'],['Mr K. Al Rashid','Owner']];
+const GUESTS=[['Mrs E. Castellane','Spouse'],['Mr P. Moreno','Business partner'],['Ms I. Sato','Interpreter'],['Mr B. Okoye','Security'],['Mr G. Fischer','Security'],['Ms R. Ortega','Assistant'],['Mr S. Mehta','Analyst'],['Ms N. Haddad','Guest'],['Mr J. Whitfield','Advisor'],['Ms C. Duval','Guest']];
+const hash=x=>{let h=2166136261;for(const c of String(x))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const rng=seed=>{let a=hash(seed);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+function gcnm(a,b){const[l1,o1]=LL[a].map(x=>x*Math.PI/180),[l2,o2]=LL[b].map(x=>x*Math.PI/180);return 3440*2*Math.asin(Math.sqrt(Math.sin((l2-l1)/2)**2+Math.cos(l1)*Math.cos(l2)*Math.sin((o2-o1)/2)**2))}
+const blk=(a,b)=>Math.round((gcnm(a,b)/460+.4)*12)*5*M;
+const isSB=d=>d.type==='HSB'||d.type==='ASB';
+function callTime(d){if(!isSB(d)||d.called||d.auto===false)return null;const r=rng(d.id+'c');if(r()>.75)return null;const a=d.start+15*M,b=d.end-60*M;return b>a?Math.round((a+r()*(b-a))/M)*M:null}
+function genCallout(sb,callAt){
+ const r=rng(sb.id+'g'+callAt),fB=(S.lim.fdpB??13)*H,fA=(S.lim.fdpA??16)*H;
+ const next=sorted().find(x=>x!==sb&&x.start>callAt&&x.type!=='LO'),deadline=next?next.start-(isAll(next)?0:12*H):Infinity;
+ const report=callAt+(sb.type==='HSB'?90:45)*M,off=report+75*M;
+ const order=[...DESTS].sort(()=>r()-.5);const types=r()<.35?['return','overnight','multi']:r()<.6?['overnight','multi','return']:['multi','overnight','return'];
+ for(const ty of types)for(const [ap,city,hotels] of order){
+  const b=blk('OMDW',ap),fdpOut=off+b+30*M-report;let pil=2;
+  if(ty==='return'){if(b>3.5*H)continue;const back=off+b+150*M,end=back+b+30*M;if(end-report>fA)continue;if(end-report>fB)pil=3;if(end>deadline)continue;
+   return build(sb,callAt,ty,ap,city,hotels,r,report,[[off,b],[back,b]],0,pil)}
+  if(fdpOut>fA)continue;if(fdpOut>fB)pil=3;
+  const n=ty==='overnight'?1:2+Math.floor(r()*3),back=off+n*D,end=back+b+30*M;if(end>deadline)continue;
+  return build(sb,callAt,ty,ap,city,hotels,r,report,[[off,b],[back,b]],n,pil)}
+ return null}
+function build(sb,callAt,ty,ap,city,hotels,r,report,times,nights,pil){
+ const lead=pick(r,LEADS),kind=lead[1],gs=[...GUESTS].sort(()=>r()-.5).slice(0,1+Math.floor(r()*8));
+ const pax=[{n:lead[0],note:(kind==='Owner'?'Owner':'Charter client')+' · lead passenger'},...gs.map(g=>({n:g[0],note:g[1]}))];
+ const ccN=pax.length>5||nights>1?2:1,cc=[...CCS].sort(()=>r()-.5).slice(0,ccN);
+ const crew=[{r:'CPT',n:pick(r,CAPTS)},{r:'FO',n:S.name||'You'},...(pil===3?[{r:'RP',n:pick(r,RPS)}]:[]),...cc.map(n=>({r:'CC',n}))];
+ const trip='EJ'+(2700+Math.floor(r()*299)),h=pick(r,hotels),client=kind==='Owner'?'Owner flight':'Charter · '+lead[0].replace(/^M(r|s|rs) [A-Z]\. /,'')+' group';
+ const fboD='ExecuJet FBO, Dubai South (DWC)',fboA=city+' business aviation terminal';
+ const base={tail:pick(r,['Fleet 1','Fleet 2']),client,kind,crew,pax,catering:pick(r,['Light breakfast and fruit','Arabic mezze and coffee','Lunch, sushi platter','Dinner service, two choices']),transport:nights?'Hotel car from FBO':'Crew stays with aircraft',callout:true};
+ const out=[];const [[o1,b1],[o2,b2]]=times;
+ const mk=(legs,m,start,note)=>({id:uid(),type:'FLT',start,end:legs.at(-1).on+30*M,legs,m,note});
+ if(ty==='return'){out.push(mk([{dep:'OMDW',arr:ap,off:o1,on:o1+b1},{dep:ap,arr:'OMDW',off:o2,on:o2+b2}],{...base,trip,depFbo:fboD,arrFbo:fboD,hotel:null,tech:[{apt:ap,fbo:fboA,turn:true,tasks:'Passengers off and back on, about 2.5 h on the ground'}]},report,'Callout from standby · same-day return'))}
+ else{out.push(mk([{dep:'OMDW',arr:ap,off:o1,on:o1+b1}],{...base,trip,depFbo:fboD,arrFbo:fboA,hotel:{n:h[0],s:h[1],city,nights,ref:city.slice(0,3).toUpperCase()+'-'+(10000+Math.floor(r()*89999))}},report,'Callout from standby · '+(nights===1?'overnight':nights+' nights')));
+  const lo1=keyL(o1+b1+H),lo2=keyL(o2);let k=addDays(lo1,1),cnt=0;while(k<lo2){cnt++;k=addDays(k,1)}
+  if(cnt)out.push({id:uid(),type:'LO',start:Date.parse(addDays(lo1,1)+'T00:00:00Z')-4*H,end:Date.parse(addDays(lo1,1)+'T00:00:00Z')-4*H+cnt*D,legs:[],note:city});
+  out.push(mk([{dep:ap,arr:'OMDW',off:o2,on:o2+b2}],{...base,trip:'EJ'+(+trip.slice(2)+1),depFbo:fboA,arrFbo:fboD,hotel:null},o2-75*M,'Return from '+city))}
+ return{out,ty,ap,city,nights,report,trip,kind}}
+let callShown=null;
+function doCallout(sb,callAt){const g=genCallout(sb,callAt);snap();
+ sb.called=true;sb.callAt=callAt;
+ if(!g){sb.note=(sb.note?sb.note+' · ':'')+'Quiet standby, no callout';commit();return}
+ sb.end=Math.max(sb.start+15*M,Math.min(sb.end,callAt));sb.note=(sb.note?sb.note.replace(/ · called out.*$/,'')+' · ':'')+'called out '+hm(callAt);
+ S.duties.push(...g.out);commit();
+ callShown=g.out[0].id;
+ $('callT').textContent=`${ia('OMDW')} → ${ia(g.ap)}`;
+ $('callS').textContent=`${g.city} · ${g.ty==='return'?'same-day return':g.nights===1?'overnight':g.nights+' nights'} · ${g.kind} trip`;
+ $('callKv').innerHTML=`<dt>Called at</dt><dd class="t">${hm(callAt)} ${tzl()}</dd><dt>Report</dt><dd class="t"><b>${hm(g.report)} ${tzl()}</b></dd><dt>Trip</dt><dd>${esc(g.trip)}</dd><dt>Back in Dubai</dt><dd>${esc(fmtDay(dk(g.out.at(-1)),{weekday:'short',day:'numeric',month:'short'}))} ${hm(g.out.at(-1).legs.at(-1).on)}</dd>`;
+ $('call').hidden=false;try{navigator.vibrate?.([300,150,300])}catch(e){}}
+$('callView').onclick=()=>{$('call').hidden=true;if(callShown){selId=callShown;renderTrip();location.hash='trip'}};
+function checkCallouts(){if(!$('call').hidden)return;const now=Date.now(),since=S.simSince||0;
+ for(const d of sorted()){if(!isSB(d)||d.start<since)continue;const t=callTime(d);if(t&&t<=now&&now<d.end+24*H){doCallout(d,t);return}}}
+function scheduleNative(){if(!window.AndroidBridge?.schedule)return;const now=Date.now(),list=[];
+ for(const d of S.duties){const t=callTime(d);if(t&&t>now&&t<now+30*D&&d.start>=(S.simSince||0))list.push({id:d.id,at:t,title:'Crew control: callout',text:'You are called out from standby. Open the roster for your trip.'})}
+ try{AndroidBridge.schedule(JSON.stringify(list))}catch(e){}}
+$('sbNow').onclick=()=>{if(!editing)return;const now=Date.now(),t=now>editing.start&&now<editing.end?now:editing.start+Math.round((editing.end-editing.start)*.3/M)*M;editing.called=false;const d=editing;$('dlg').close();doCallout(d,t)};
+$('sbAuto').onchange=e=>{if(!editing)return;editing.auto=e.target.checked;store.save();scheduleNative()};
+setInterval(checkCallouts,20000);
+
+/* trip sheet */
+function checks(d){
+ const crew=d.m?.crew||[],p=crew.filter(c=>PILOT.includes(c.r)).length,c=crew.filter(c=>c.r==='CC').length,fdp=d.end-d.start;
+ const B=(S.lim.fdpB??13)*H,A=(S.lim.fdpA??16)*H,out=[];
+ out.push(p<2?['bad',`Only ${p} pilot${p===1?'':'s'} rostered. Minimum is 2.`]:p>MAXP?['bad',`${p} pilots rostered. The Global 6000 maximum is ${MAXP}.`]:['ok',`${p} pilots: ${p===3?'augmented crew':'basic crew'}.`]);
+ out.push(c>MAXC?['bad',`${c} cabin crew rostered. Maximum is ${MAXC}.`]:c===0?['info','No cabin crew rostered.']:['ok',`${c} cabin crew.`]);
+ if(fdp>B&&p<3)out.push(['bad',`FDP ${hrs(fdp)} is over the ${hrs(B)} two-pilot limit. A relief pilot is required.`]);
+ else if(fdp>B)out.push(fdp>A?['bad',`FDP ${hrs(fdp)} is over the ${hrs(A)} augmented limit.`]:['ok',`FDP ${hrs(fdp)} needs augmentation and the relief pilot is rostered. Plan in-flight rest.`]);
+ else out.push(['ok',`FDP ${hrs(fdp)} is within the ${hrs(B)} two-pilot limit${p===3?'. The relief pilot is not needed for FDP':''}.`]);
+ const px=(d.m?.pax||[]).length;if(px>SEATS)out.push(['bad',`${px} passengers for ${SEATS} seats.`]);
+ if(d.m?.hotel&&d.m.hotel.s<4)out.push(['bad','Layover hotel is below 4 star.']);
+ return out}
+function renderTrip(){
+ const d=S.duties.find(x=>x.id===selId);
+ if(!d){$('tripBody').innerHTML='<p class="note">Pick a flight on the calendar.</p>';return}
+ const m=d.m||{},crew=m.crew||[],pax=m.pax||[],h=m.hotel,ck=checks(d);
+ const legs=(d.legs||[]).map(l=>`<tr><td><b>${esc(ia(l.dep))} → ${esc(ia(l.arr))}</b><div class="note">${esc(l.dep)} – ${esc(l.arr)}</div></td><td class="r t">${hm(l.off)}</td><td class="r t">${hm(l.on)}</td><td class="r t">${hrs(l.on-l.off)}</td></tr>`).join('');
+ $('tripBody').innerHTML=`<article class="sheet">
+  <div class="sh-top">${m.kind?`<span class="kbig ${esc(m.kind[0])}">${esc(m.kind)} trip</span>`:''}${m.callout?' <span class="kbig">Standby callout</span>':''}<div class="note">${esc(m.trip||'Flight')} · ${esc(fmtDay(dk(d)))}${m.client?' · '+esc(m.client):''}</div>
+   <div class="route">${esc(route(d)||TYPES[d.type][0])}</div><div class="note">${esc(m.tail||'')}${d.note?' · '+esc(d.note):''}</div>
+   <div class="stat"><div><span>Report (${tzl()})</span><b class="t">${hm(d.start)}</b></div><div><span>Off duty</span><b class="t">${hm(d.end)}</b></div><div><span>Block</span><b class="t">${hrs(block(d))}</b></div><div><span>FDP</span><b class="t">${hrs(d.end-d.start)}</b></div></div></div>
+  <div class="sh-sec"><div class="scroll"><table><thead><tr><th>Sector</th><th class="r">Off blocks</th><th class="r">On blocks</th><th class="r">Block</th></tr></thead><tbody>${legs}</tbody></table></div></div>
+  <div class="sh-sec"><h3>Crew <small>${crew.filter(c=>PILOT.includes(c.r)).length}/${MAXP} pilots · ${crew.filter(c=>c.r==='CC').length}/${MAXC} cabin</small></h3>
+   <table><tbody>${crew.map(c=>`<tr><td style="width:9em" class="note">${esc(ROLES[c.r]||c.r)}</td><td><b>${esc(c.n)}</b></td></tr>`).join('')||'<tr><td class="note">No crew added</td></tr>'}</tbody></table>
+   <ul class="checks">${ck.map(([s,t])=>`<li><span class="pill2 ${s}">${s==='ok'?'OK':s==='bad'?'Check':'Note'}</span><span>${esc(t)}</span></li>`).join('')}</ul></div>
+  <div class="sh-sec"><h3>Passengers <small>${pax.length} of ${SEATS} seats</small></h3>
+   <div class="seats" aria-hidden="true">${Array.from({length:SEATS},(_,i)=>`<span class="seat ${i<pax.length?'on':''}">${i+1}</span>`).join('')}</div>
+   <table style="margin-top:8px"><tbody>${pax.map((p,i)=>`<tr><td class="t note" style="width:2.5em">${i+1}</td><td><b>${esc(p.n)}</b></td><td class="note">${esc(p.note||'')}</td></tr>`).join('')||'<tr><td class="note">No passengers (ferry or positioning)</td></tr>'}</tbody></table></div>
+  <div class="sh-sec"><h3>Layover hotel</h3>${h&&h.n?`<div class="big">${esc(h.n)}</div><div class="stars" aria-label="${h.s} star">${'★'.repeat(h.s||0)}</div>
+   <dl class="kv"><dt>City</dt><dd>${esc(h.city||'')}</dd><dt>Nights</dt><dd>${esc(h.nights??'')}</dd><dt>Check in</dt><dd>${esc(fmtDay(keyL(d.end),{weekday:'short',day:'numeric',month:'short'}))}</dd><dt>Booking ref</dt><dd>${esc(h.ref||'')}</dd></dl>`:'<p class="note">No layover. Back to base.</p>'}</div>
+  <div class="sh-sec"><h3>FBO and ground</h3><dl class="kv"><dt>Departure FBO</dt><dd><b>${esc(m.depFbo||'')}</b><div class="note">${esc(ia(d.legs?.[0]?.dep||''))}</div></dd><dt>Arrival FBO</dt><dd><b>${esc(m.arrFbo||'')}</b><div class="note">${esc(ia(dest(d)))}</div></dd>${m.backup?`<dt>Backup airport</dt><dd><b>${esc(m.backup.split(' · ')[0])}</b><div class="note">${esc(m.backup.split(' · ').slice(1).join(' · '))}</div></dd>`:''}${(m.tech||[]).map(t=>`<dt>${t.turn?'Turnaround':'Tech stop'} ${esc(ia(t.apt))}</dt><dd><b>${esc(t.fbo)}</b><div class="note">${esc(t.tasks)}</div></dd>`).join('')}${m.handling?`<dt>Handling</dt><dd>${esc(m.handling)}</dd>`:''}<dt>Catering</dt><dd>${esc(m.catering||'')}</dd><dt>Transport</dt><dd>${esc(m.transport||'')}</dd></dl></div>
+ </article>${S.sample?'<p class="samp">Sample trip: crew, passengers and booking refs are made up.</p>':''}`;
+}
+
+/* limits */
+function totals(endT,L){const s=L.days?endT-L.days*D:Date.UTC(new Date(endT).getUTCFullYear(),0,1);let v=0;
+ for(const d of S.duties){if(L.kind==='flt'){for(const l of d.legs||[])v+=Math.max(0,Math.min(l.on,endT)-Math.max(l.off,s))}else if(!NODUTY.includes(d.type))v+=Math.max(0,Math.min(d.end,endT)-Math.max(d.start,s))}return v}
+function renderLimits(){
+ const now=Date.now(),last=Math.max(now,...S.duties.map(d=>d.end));
+ $('meters').innerHTML=LIMS.map(L=>{const lim=(S.lim[L.k]??L.h)*H,c=totals(now,L);let pk=c,pt=now;
+  for(let t=Date.parse(new Date().toISOString().slice(0,10)+'T00:00Z')+D;t<=last+D;t+=D){const v=totals(t,L);if(v>pk){pk=v;pt=t}}
+  const warn=pk>lim;
+  return `<div class="meter"><b>${L.label}</b><div class="mbar"><i class="${c/lim>.9?'hi':''}" style="width:${Math.min(100,c/lim*100)}%"></i></div><span class="v"><b class="t">${hrs(c)}</b> / ${lim/H} h</span>
+  <span class="p">${pk>c?`Planned peak <b class="t" style="color:${warn?'var(--red)':'inherit'}">${hrs(pk)}</b> on ${esc(fmtDay(new Date(pt-1).toISOString().slice(0,10),{day:'numeric',month:'short'}))}${warn?' · over limit':''}`:`${hrs(Math.max(0,lim-c))} remaining`}</span></div>`}).join('');
+ $('limEdit').innerHTML=[...LIMS.map(L=>({...L,label:L.label+' (h)'})),...FDPL].map(L=>`<div><label for="lim-${L.k}">${L.label}</label><input type="number" id="lim-${L.k}" data-k="${L.k}" value="${S.lim[L.k]??L.h}"></div>`).join('');
+}
+
+/* crew & share */
+function freeDays(){const dm=dayMap(),out=[],t0=today();for(let i=0;i<60;i++){const k=addDays(t0,i),ds=dm[k]||[];if(!ds.length||ds.every(d=>FREE.includes(d.type)))out.push(k)}return out}
+const enc=o=>'CREW1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+function renderCrew(){
+ $('myCode').textContent=enc({n:S.name||'Crew',f:freeDays()});
+ const now=Date.now(),lim=now+60*D,mates={};
+ for(const d of sorted())if(isFlt(d)&&d.end>now&&d.start<lim)for(const c of d.m?.crew||[]){if(!c.n||c.n==='You'||c.n===S.name)continue;(mates[c.n]??={r:c.r,trips:[]}).trips.push(d)}
+ const e=Object.entries(mates);
+ $('crewMates').innerHTML=e.length?e.map(([n,v])=>`<button class="card" data-id="${esc(v.trips[0].id)}"><span class="bar" style="background:var(--flInk)"></span><span><b>${esc(n)}</b><span class="note">${esc(ROLES[v.r]||'')} · ${v.trips.length} flight${v.trips.length>1?'s':''} · next ${esc(fmtDay(dk(v.trips[0]),{day:'numeric',month:'short'}))} ${esc(route(v.trips[0]))}</span></span><span class="note">›</span></button>`).join(''):'<p class="note">No crew on upcoming flights yet.</p>'}
+function renderMe(){$('myName').value=S.name||'';$('tzL').setAttribute('aria-pressed',!!S.tz);$('tzU').setAttribute('aria-pressed',!S.tz)}
+function render(){scheduleNative();renderPay();renderCal();renderTrip();renderLimits();renderCrew();renderMe()}
+
+/* routing */
+const VIEWS=['calendar','trip','limits','pay','import','crew','me'];
+function go(){let v=location.hash.slice(1);if(v==='add'){history.replaceState(null,'','#calendar');v='calendar';openEd()}
+ if(!VIEWS.includes(v))v='calendar';if(v==='trip'&&!S.duties.find(x=>x.id===selId))v='calendar';
+ VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
+ const nav=v==='crew'?'crew':'calendar';
+ document.querySelectorAll('nav.pill a').forEach(a=>{if(a.hash==='#'+nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});scrollTo(0,0)}
+addEventListener('hashchange',go);
+$('addNav').onclick=e=>{e.preventDefault();openEd()};
+$('goLimits').onclick=()=>location.hash='limits';$('goImport').onclick=()=>location.hash='import';$('goMe').onclick=()=>location.hash='me';
+$('backBtn').onclick=()=>location.hash='calendar';document.querySelectorAll('.backCal').forEach(b=>b.onclick=()=>location.hash='calendar');
+$('editTrip').onclick=()=>{const d=S.duties.find(x=>x.id===selId);if(d)openEd(d)};
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-id]');if(b&&!b.closest('dialog')){const d=S.duties.find(x=>x.id===b.dataset.id);if(!d)return;if(isFlt(d)){selId=d.id;renderTrip();location.hash='trip'}else openEd(d);return}
+ const dy=e.target.closest('[data-day]');if(dy){const ds=(dayMap()[dy.dataset.day]||[]);const f=ds.find(isFlt);if(f&&e.target.closest('.band')){selId=f.id;renderTrip();location.hash='trip';return}
+  const lo=ds.find(isAll);if(lo&&e.target.closest('.band'))openEd(lo);else if(!ds.length)openEd(null,dy.dataset.day)}});
+let sx=null;$('weeks').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+$('weeks').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>70){mOff+=dx<0?1:-1;renderCal();renderPay()}});
+$('mPrev').onclick=()=>{mOff--;renderCal();renderPay()};$('mNext').onclick=()=>{mOff++;renderCal();renderPay()};
+document.addEventListener('click',e=>{if(e.target.closest('#sumPay')){renderPay();location.hash='pay'}});
+$('payEdit').addEventListener('change',e=>{const k=e.target.dataset.p;if(k){(S.pay??={})[k]=+e.target.value||0;store.save();renderPay();renderCal()}});
+$('mTitle').onclick=()=>{mOff=0;renderCal();renderPay()};
+$('tzU').onclick=()=>{S.tz=0;store.save();render()};$('tzL').onclick=()=>{S.tz=1;store.save();render()};
+$('limEdit').addEventListener('change',e=>{const k=e.target.dataset.k;if(k){S.lim[k]=+e.target.value||0;store.save();renderLimits();renderTrip()}});
+function loadSample(){snap();S.duties=sampleRoster();S.sample=true;S.ver=VER;$('oldBar').hidden=true;mOff=0;store.save();render();location.hash='calendar';toast('New sample roster loaded')}
+$('loadNew').onclick=loadSample;$('resetSample').onclick=loadSample;
+$('keepMine').onclick=()=>{$('oldBar').hidden=true;S.ver=VER;store.save()};
+$('clearSample').onclick=()=>{snap();S.duties=[];S.sample=false;store.save();render();toast('Sample cleared')};
+
+/* editor */
+$('dType').innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+const X='<button type="button" aria-label="Remove">×</button>';
+function addRow(box,html){const r=document.createElement('div');r.innerHTML=html+X;r.lastChild.onclick=()=>r.remove();$(box).append(r)}
+const legRow=(l={})=>addRow('legRows',`<input aria-label="From" maxlength="4" placeholder="ICAO" value="${esc(l.dep||'')}"><input aria-label="To" maxlength="4" placeholder="ICAO" value="${esc(l.arr||'')}"><input type="time" aria-label="Off blocks" value="${l.off?hm(l.off):''}"><input type="time" aria-label="On blocks" value="${l.on?hm(l.on):''}">`);
+const crewRow=(c={})=>addRow('crewRows',`<select aria-label="Role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${c.r===k?'selected':''}>${v}</option>`).join('')}</select><input aria-label="Name" value="${esc(c.n||'')}">`);
+const paxRow=(p={})=>addRow('paxRows',`<input aria-label="Passenger name" placeholder="Name" value="${esc(p.n||'')}"><input aria-label="Notes" placeholder="Notes, dietary" value="${esc(p.note||'')}">`);
+$('addLeg').onclick=()=>legRow();$('addCrew').onclick=()=>crewRow({r:'CC'});$('addPax').onclick=()=>paxRow();
+function syncForm(){const t=$('dType').value,all=ALLDAY.includes(t),sb=t==='HSB'||t==='ASB';
+ $('sbW').hidden=!(sb&&editing);if(sb&&editing){const ct=callTime(editing);$('sbAuto').checked=editing.auto!==false;$('sbInfo').textContent=editing.called?'Already called out for this standby.':'The app may call you at a random time in this window. Some standbys stay quiet.'}
+ $('dDaysW').hidden=!all;document.querySelectorAll('.tm').forEach(x=>x.hidden=all);$('flt').hidden=!(t==='FLT'||t==='POS');
+ $('dStartL').textContent=(sb?'Standby from':'Report')+` (${tzl()})`;$('dEndL').textContent=(sb?'Standby until':'Off duty')+` (${tzl()})`;$('legTz').textContent=`· times in ${tzl()}`}
+$('dType').onchange=syncForm;
+function openEd(d,dayKey){editing=d||null;const m=d?.m||{},h=m.hotel||{};
+ $('dTitle').textContent=d?'Edit duty':'Add duty';$('dDel').hidden=!d;$('dDel').textContent='Delete';$('dErr').hidden=true;
+ $('dType').value=d?.type||'FLT';$('dDate').value=d?dk(d):(dayKey||today());
+ $('dStart').value=d&&!isAll(d)?hm(d.start):'06:00';$('dEnd').value=d&&!isAll(d)?hm(d.end):'16:00';
+ $('dDays').value=d&&isAll(d)?Math.max(1,Math.round((d.end-d.start)/D)):1;$('dNote').value=d?.note||'';
+ $('mTrip').value=m.trip||'';$('mTail').value=m.tail||'';$('mClient').value=m.client||'';
+ $('hName').value=h.n||'';$('hStars').value=String(h.s===4?4:5);$('hCity').value=h.city||'';$('hNights').value=h.nights??'';$('hRef').value=h.ref||'';
+ $('mDepFbo').value=m.depFbo||'';$('mBackup').value=m.backup||'';$('mArrFbo').value=m.arrFbo||m.handling||'';$('mKind').value=m.kind||'Charter';$('mCatering').value=m.catering||'';$('mTransport').value=m.transport||'';
+ ['legRows','crewRows','paxRows'].forEach(x=>$(x).innerHTML='');
+ (d?.legs?.length?d.legs:[{}]).forEach(legRow);(m.crew?.length?m.crew:[{r:'CPT'},{r:'FO',n:S.name||'You'},{r:'CC'}]).forEach(crewRow);(m.pax||[]).forEach(paxRow);
+ syncForm();$('dlg').showModal()}
+$('dCancel').onclick=()=>$('dlg').close();
+$('dDel').onclick=e=>{if(e.target.textContent!=='Tap again to delete'){e.target.textContent='Tap again to delete';return}
+ snap();S.duties=S.duties.filter(x=>x!==editing);$('dlg').close();if(selId===editing?.id){selId=null;location.hash='calendar'}commit('Duty deleted')};
+const vals=box=>[...$(box).children].map(r=>[...r.querySelectorAll('input,select')].map(i=>i.value.trim()));
+$('dForm').onsubmit=e=>{e.preventDefault();const t=$('dType').value,date=$('dDate').value;if(!date)return;
+ const d={id:editing?.id||uid(),type:t,legs:[],note:$('dNote').value.trim()};
+ if(ALLDAY.includes(t)){d.start=Date.parse(date+'T00:00:00Z')-4*H;d.end=d.start+Math.max(1,+$('dDays').value||1)*D}
+ else{d.start=toT(date,$('dStart').value);d.end=toT(date,$('dEnd').value);if(d.end<=d.start)d.end+=D}
+ if(t==='FLT'||t==='POS'){let base=d.start-6*H;
+  d.legs=vals('legRows').map(v=>{if(!v[0]||!v[1]||!v[2]||!v[3])return null;let o=toT(date,v[2]);while(o<base)o+=D;let n=toT(date,v[3]);while(n<=o)n+=D;base=n;return{dep:v[0].toUpperCase(),arr:v[1].toUpperCase(),off:o,on:n}}).filter(Boolean);
+  if(d.legs.length){d.start=Math.min(d.start,d.legs[0].off-30*M);d.end=Math.max(d.end,d.legs.at(-1).on+15*M)}
+  const crew=vals('crewRows').filter(v=>v[1]).map(v=>({r:v[0],n:v[1]})),pax=vals('paxRows').filter(v=>v[0]).map(v=>({n:v[0],note:v[1]}));
+  const p=crew.filter(c=>PILOT.includes(c.r)).length,c=crew.filter(c=>c.r==='CC').length,er=[];
+  if(p>MAXP)er.push(`The Global 6000 takes at most ${MAXP} pilots (you have ${p}).`);if(c>MAXC)er.push(`At most ${MAXC} cabin crew (you have ${c}).`);if(pax.length>SEATS)er.push(`At most ${SEATS} passengers.`);
+  if(er.length){$('dErr').textContent=er.join(' ');$('dErr').hidden=false;return}
+  const hn=$('hName').value.trim();
+  d.m={trip:$('mTrip').value.trim(),tail:$('mTail').value.trim(),client:$('mClient').value.trim(),crew,pax,hotel:hn?{n:hn,s:+$('hStars').value,city:$('hCity').value.trim(),nights:+$('hNights').value||0,ref:$('hRef').value.trim()}:null,tech:editing?.m?.tech||[],backup:$('mBackup').value.trim(),kind:$('mKind').value,depFbo:$('mDepFbo').value.trim(),arrFbo:$('mArrFbo').value.trim(),catering:$('mCatering').value.trim(),transport:$('mTransport').value.trim()}}
+ snap();if(S.sample&&!editing)S.duties=[];if(editing)S.duties[S.duties.indexOf(editing)]=d;else S.duties.push(d);
+ if(isFlt(d))selId=d.id;$('dlg').close();commit(editing?'Duty updated':'Duty added')};
+
+/* share and compare */
+async function copy(t,btn){if(window.AndroidBridge){try{AndroidBridge.copy(t);toast('Copied');return}catch(e){}}try{await navigator.clipboard.writeText(t);const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1500)}catch(e){toast('Copy was blocked. Select the text and copy it.')}}
+let nt=0;$('myName').oninput=e=>{S.name=e.target.value;renderCal();renderCrew();clearTimeout(nt);nt=setTimeout(()=>store.save(),600)};
+$('copyCode').onclick=e=>copy($('myCode').textContent,e.target);
+$('copyText').onclick=e=>{const up=sorted().filter(d=>dkEnd(d)>=today()).slice(0,14).map(d=>`${fmtDay(dk(d),{weekday:'short',day:'numeric',month:'short'})}: ${TYPES[d.type][0]}${route(d)?' '+route(d):''}${isAll(d)?(d.type==='LO'?' '+d.note:''):' '+hm(d.start)+'–'+hm(d.end)+' '+tzl()}${d.m?.hotel?.n?' · '+d.m.hotel.n:''}`);copy('My roster\n'+up.join('\n'),e.target)};
+$('cmpBtn').onclick=()=>{let o;try{o=JSON.parse(decodeURIComponent(escape(atob($('theirCode').value.trim().replace(/^CREW1:/,'')))))}catch(e){$('cmpOut').innerHTML='<p class="err">That code could not be read.</p>';return}
+ const mine=new Set(freeDays()),both=(Array.isArray(o.f)?o.f:[]).filter(k=>typeof k==='string'&&mine.has(k));
+ $('cmpOut').innerHTML=`<p style="font-weight:700;margin:12px 0 0">${both.length} days you and ${esc(o.n||'they')} are both free</p><div class="days">${both.map(k=>`<span>${esc(fmtDay(k,{weekday:'short',day:'numeric',month:'short'}))}</span>`).join('')}</div>`};
+
+/* import */
+let pending=[];
+function pvCard(d){const T=TYPES[d.type][0];return `<div class="card"><span class="bar" style="background:var(--flInk)"></span><span><b>${esc(fmtDay(dk(d),{weekday:'short',day:'numeric',month:'short'}))} · ${esc(isFlt(d)?route(d):T)}</b><span class="note">${isAll(d)?esc(T):`${hm(d.start)}–${hm(d.end)} ${tzl()}`}</span></span><span></span></div>`}
+function showPreview(list,src){pending=list;
+ $('preview').innerHTML=list.length?`<div style="margin-top:20px"><h3>${list.length} duties from ${esc(src)} <small>Check, then add</small></h3>${list.map(pvCard).join('')}<div class="row" style="margin-top:12px"><button class="pri" id="pvAdd">Add to roster</button><button id="pvRep">Replace those dates</button><button id="pvX">Discard</button></div></div>`:'<p class="note">Nothing recognisable was found.</p>';
+ if(!list.length)return;
+ $('pvAdd').onclick=()=>{snap();if(S.sample)S.duties=[];S.duties.push(...pending);pending=[];$('preview').innerHTML='';commit('Roster imported');location.hash='calendar'};
+ $('pvRep').onclick=()=>{snap();if(S.sample)S.duties=[];const ks=new Set(pending.map(dk));S.duties=S.duties.filter(d=>!ks.has(dk(d)));S.duties.push(...pending);pending=[];$('preview').innerHTML='';commit('Roster updated');location.hash='calendar'};
+ $('pvX').onclick=()=>{pending=[];$('preview').innerHTML=''}}
+const str=(v,n)=>String(v??'').slice(0,n);
+function norm(x){const t=TYPES[x?.type]?x.type:'OFC';if(!/^\d{4}-\d\d-\d\d$/.test(x?.date||''))return null;const U=(dd,h)=>Date.parse(dd+'T'+(/^\d\d:\d\d$/.test(h||'')?h:'00:00')+':00Z');
+ const d={id:uid(),type:t,legs:[],note:str(x.note,200)};
+ if(ALLDAY.includes(t)){d.start=U(x.date)-4*H;d.end=d.start+Math.max(1,Math.min(60,+x.days||1))*D;return d}
+ d.start=U(x.date,x.start);d.end=U(x.date,x.end);if(d.end<=d.start)d.end+=D;let base=d.start-6*H;
+ d.legs=(Array.isArray(x.legs)?x.legs:[]).map(l=>{let o=U(x.date,l.off);while(o<base)o+=D;let n=U(x.date,l.on);while(n<=o)n+=D;base=n;return{dep:str(l.dep,4).toUpperCase(),arr:str(l.arr,4).toUpperCase(),off:o,on:n}}).filter(l=>l.dep&&l.arr);
+ if(d.legs.length){d.start=Math.min(d.start,d.legs[0].off);d.end=Math.max(d.end,d.legs.at(-1).on)}
+ if(isFlt(d))d.m={trip:str(x.trip,20),tail:str(x.tail,30),client:'',crew:(Array.isArray(x.crew)?x.crew:[]).filter(c=>ROLES[c?.role]).slice(0,5).map(c=>({r:c.role,n:str(c.name,60)})),pax:[],kind:['Charter','Owner','Positioning','Ferry'].includes(x.kind)?x.kind:'',depFbo:str(x.depFbo,80),arrFbo:str(x.arrFbo,80),hotel:x.hotel?{n:str(x.hotel,80),s:5,city:'',nights:0,ref:''}:null};
+ return d}
+let sample=null;
+(async()=>{try{sample=await claude.use('sample')}catch(e){}if(!sample){$('aiBtn').disabled=true;$('aiMsg').textContent=typeof claude==='undefined'?'Reading rosters with Claude works when you open the app in Claude. Here, use a calendar file.':'Not available in this view.';return}
+ try{const l=await sample.limits();if(!l?.images){$('rImg').hidden=true;$('rImgL').hidden=true}}catch(e){}})();
+$('aiBtn').onclick=async()=>{const txt=$('rText').value.trim(),f=$('rImg').files[0];if(!txt&&!f){$('aiMsg').textContent='Paste text or add a screenshot first.';return}
+ $('aiBtn').disabled=true;$('aiMsg').textContent='Reading…';
+ const p=`Convert this business-jet crew roster into JSON. Today is ${today()}; if no year is given assume the nearest sensible year. The pilot is a Global 6000 First Officer based in Dubai (local = UTC+4). Return ONLY JSON: {"duties":[{"type":one of ${Object.keys(TYPES).join(',')},"date":"YYYY-MM-DD" UTC date of report (for OFF/AL/SCK/LO the local first day),"start":"HH:MM" UTC report,"end":"HH:MM" UTC off duty,"days":consecutive days (OFF/AL/SCK/LO only),"legs":[{"dep":"ICAO","arr":"ICAO","off":"HH:MM" UTC,"on":"HH:MM" UTC}],"trip":"flight or trip number","tail":"","crew":[{"role":"CPT|FO|RP|CC","name":""}],"kind":"Charter|Owner|Positioning|Ferry","depFbo":"","arrFbo":"","hotel":"","note":""}]}. Codes: FLT flight, POS positioning, ASB airport standby, HSB home standby, SIM simulator, GND ground training, MED medical, OFC office, OFF day off (also DOFF/REST), AL annual leave, SCK sick, LO layover day away from base. Convert local (LT) times from UTC+4. If report is missing use 75 min before first off-blocks; off duty 30 min after last on-blocks. Use ICAO airport codes. Merge consecutive OFF/AL days. Roster:\n${txt||'(see image)'}`;
+ try{const o={modelTier:'default'};if(f)o.images=[f];const r=await sample.json(p,o);$('aiMsg').textContent='';showPreview((r?.duties||[]).map(norm).filter(Boolean),'your roster')}
+ catch(e){$('aiMsg').textContent=e?.code==='rate_limited'?'Too many requests. Try again in a minute.':e?.code==='not_granted'?'Permission was not given.':'Could not read that. Try pasting the text.'}
+ $('aiBtn').disabled=false};
+function icsT(v){const m=/(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?/.exec(v||'');if(!m)return null;const t=Date.UTC(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0));return m[7]?t:t-4*H}
+function guess(s){s=s.toUpperCase();if(/\bAL\b|LEAVE|VACATION/.test(s))return'AL';if(/LAYOVER|\bLO\b/.test(s))return'LO';if(/\bOFF\b|DOFF|DAY OFF|\bDO\b|REST/.test(s))return'OFF';if(/SICK/.test(s))return'SCK';if(/SIM/.test(s))return'SIM';if(/HSB|HOME|ON.?CALL|PSBY/.test(s))return'HSB';if(/SBY|STANDBY|ASB/.test(s))return'ASB';if(/MED/.test(s))return'MED';if(/TRAIN|GROUND|CRM|SCHOOL|GND/.test(s))return'GND';if(/POS|DHD|DEADHEAD/.test(s))return'POS';if(/OFFICE|ADMIN/.test(s))return'OFC';return'FLT'}
+$('icsIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=(await f.text()).replace(/\r?\n[ \t]/g,''),out=[];
+ for(const b of txt.split('BEGIN:VEVENT').slice(1)){const g=k=>{const m=new RegExp('^'+k+'[^:\\n]*:(.*)$','m').exec(b);return m?m[1].trim():''};
+  const s=icsT(g('DTSTART')),en=icsT(g('DTEND'))||s+H,sum=g('SUMMARY').replace(/\\,/g,',');if(s==null)continue;const t=guess(sum);
+  const ic=sum.toUpperCase().match(/\b[A-Z]{4}\b/g)||[];const legs=t==='FLT'&&ic.length>1?[{dep:ic[0],arr:ic[1],off:s+60*M,on:Math.max(s+61*M,en-30*M)}]:[];
+  out.push({id:uid(),type:t,start:s,end:Math.max(en,s+M),legs,note:sum.slice(0,120),...(t==='FLT'?{m:{crew:[],pax:[]}}:{})})}
+ showPreview(out,f.name);e.target.value=''};
+const icsD=t=>new Date(t).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+$('icsOut').onclick=async()=>{const clean=s=>String(s||'').replace(/[,;\n\\]/g,' ');
+ const ev=sorted().map(d=>['BEGIN:VEVENT','UID:'+d.id+'@g6k-roster','DTSTAMP:'+icsD(Date.now()),'DTSTART:'+icsD(d.start),'DTEND:'+icsD(d.end),'SUMMARY:'+clean((d.m?.trip?d.m.trip+' ':'')+(route(d)||TYPES[d.type][0])),'DESCRIPTION:'+clean([(d.m?.crew||[]).map(c=>c.r+' '+c.n).join(' / '),d.m?.hotel?.n,d.note].filter(Boolean).join(' · ')),'END:VEVENT'].join('\r\n'));
+ const data=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//G6000 Crew Roster//EN',...ev,'END:VCALENDAR'].join('\r\n');
+ if(window.AndroidBridge){try{AndroidBridge.saveFile('roster.ics',data,'text/calendar');$('icsMsg').textContent='Choose your calendar app to add the roster.';return}catch(e){}}
+ let dl=null;try{dl=await claude.use('downloads')}catch(e){}
+ if(!dl&&typeof claude==='undefined'){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download='roster.ics';document.body.append(a);a.click();a.remove();$('icsMsg').textContent='Saved roster.ics';return}catch(e){}}
+ if(dl){try{await dl.save({filename:'roster.ics',data});$('icsMsg').textContent='Saved roster.ics';return}catch(e){}}
+ copy(data,$('icsOut'));$('icsMsg').textContent='Download unavailable here, so the file was copied as text.'};
+$('bkOut').onclick=e=>copy(JSON.stringify({duties:S.duties,lim:S.lim,pay:S.pay,name:S.name}),e.target);
+$('bkRestore').onclick=()=>{try{const v=JSON.parse($('bkIn').value);if(!Array.isArray(v.duties))throw 0;snap();S.duties=v.duties;S.lim=v.lim||{};S.pay=v.pay||{};S.name=v.name||'';$('bkIn').value='';commit('Backup restored')}catch(e){$('bkMsg').textContent='That backup could not be read.'}};
+(async()=>{try{const dt=await claude.use('desktop');if(dt&&await dt.install?.state?.()==='available'){$('installW').hidden=false;$('installBtn').onclick=()=>dt.install.request().catch(()=>{})}}catch(e){}})();
+
+/* boot */
+S.duties=sampleRoster();S.sample=true;S.simSince=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z');go();render();
+store.load().then(v=>{if(v){const old=(v.ver||0)<VER&&v.duties.length>0;S={...S,...v,sample:false,ver:VER};if(!S.duties.length){S.duties=sampleRoster();S.sample=true}$('oldBar').hidden=!old}
+ if(!S.simSince)S.simSince=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z');setTimeout(checkCallouts,1500);
+ $('storeNote').textContent=ref?'Saved to your Claude account, so it syncs across your devices.':(typeof claude==='undefined'?'Saved on this phone. Copy a backup now and then to keep it safe.':'Saved on this device only. Copy a backup to keep it safe.');render()});
+}
+</script>
+</body>
+</html>
