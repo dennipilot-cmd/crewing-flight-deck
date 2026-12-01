@@ -295,6 +295,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
     <div class="row"><button id="bkOut">Copy backup</button><button id="resetSample">Reset to sample roster</button></div>
     <label for="bkIn">Restore a backup</label><textarea id="bkIn" style="min-height:60px" placeholder="Paste backup text"></textarea>
     <div class="row" style="margin-top:8px"><button id="bkRestore">Restore</button><span id="bkMsg" class="note"></span></div>
+    <label for="bkFile">Or load a roster file (.txt)</label><input type="file" id="bkFile" accept=".txt,.json,text/plain,application/json">
     <div id="alertW" hidden style="margin-top:14px"><button id="alertBtn">Turn on callout alerts</button><p class="note" id="alertMsg" style="margin:6px 0 0"></p></div>
     <div id="installW" hidden style="margin-top:14px"><button class="pri" id="installBtn">Install as desktop app</button></div>
     <p class="note" id="storeNote" style="margin-top:12px"></p>
@@ -369,7 +370,7 @@ const PAYDEF=[{k:'basic',label:'Basic salary (AED / month)',v:35000},{k:'housing
 const FDPL=[{k:'fdpB',label:'Max FDP, 2 pilots (h)',h:13},{k:'fdpA',label:'Max FDP, 3 pilots augmented (h)',h:16}];
 const H=3600e3,D=86400e3,M=6e4,$=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER=12;
+const VER=14;
 let S={duties:[],tz:1,name:'',lim:{},pay:{},sample:false,ver:VER},prev=null,ref=null,editing=null,mOff=0,selId=null;
 const off=()=>S.tz?4*H:0,tzl=()=>S.tz?'Dubai':'UTC';
 const key=t=>new Date(t+off()).toISOString().slice(0,10);
@@ -1294,7 +1295,11 @@ $('icsOut').onclick=async()=>{const clean=s=>String(s||'').replace(/[,;\n\\]/g,'
  if(dl){try{await dl.save({filename:'roster.ics',data});$('icsMsg').textContent='Saved roster.ics';return}catch(e){}}
  copy(data,$('icsOut'));$('icsMsg').textContent='Download unavailable here, so the file was copied as text.'};
 $('bkOut').onclick=e=>copy(JSON.stringify({duties:S.duties,lim:S.lim,pay:S.pay,name:S.name}),e.target);
-$('bkRestore').onclick=()=>{try{const v=JSON.parse($('bkIn').value);if(!Array.isArray(v.duties))throw 0;snap();S.duties=v.duties;S.lim=v.lim||{};S.pay=v.pay||{};S.name=v.name||'';$('bkIn').value='';commit('Backup restored')}catch(e){$('bkMsg').textContent='That backup could not be read.'}};
+function doRestore(txt){try{const v=JSON.parse(String(txt).trim());if(!Array.isArray(v.duties))throw 0;snap();S.duties=v.duties;S.lim=v.lim||{};S.pay=v.pay||{};S.name=v.name||'';S.pending=(S.pending||[]).filter(q=>!q.client);scheduleClientChanges(S.duties,rng('restore'+Date.now()));$('bkIn').value='';
+ const f=sorted().find(d=>d.end>Date.now());if(f){const n=new Date(),k=dk(f);mOff=(+k.slice(0,4)-n.getUTCFullYear())*12+(+k.slice(5,7)-1-n.getUTCMonth())}
+ commit('Roster loaded. Clients may change trips without warning.');location.hash='calendar';return true}catch(e){$('bkMsg').textContent='That roster could not be read. Try Load roster file instead.';return false}}
+$('bkRestore').onclick=()=>doRestore($('bkIn').value);
+$('bkFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;doRestore(await f.text());e.target.value=''};
 (async()=>{try{const dt=await claude.use('desktop');if(dt&&await dt.install?.state?.()==='available'){$('installW').hidden=false;$('installBtn').onclick=()=>dt.install.request().catch(()=>{})}}catch(e){}})();
 
 /* boot */
