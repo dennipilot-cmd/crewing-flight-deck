@@ -1196,9 +1196,11 @@ const tripsOf=L=>{const g={};L.filter(isFlt).forEach(d=>{const k=d.tid||d.id;(g[
 const lnights=(a,b)=>{let c=0;for(let k=addDays(keyL(a),-1);k<=keyL(b);k=addDays(k,1)){const w0=Date.parse(k+'T00:00:00Z')-4*H+22*H,w1=w0+10*H;if(Math.min(b,w1)-Math.max(a,w0)>=8*H)c++}return c};
 const tzNights=(z,el)=>{z=Math.abs(z);if(z<4)return 0;const c=el<48?0:el<72?1:el<96?2:3;return(z<=6?[2,2,3,3]:z<=9?[2,3,3,4]:[2,3,4,5])[c]};
 const dirOf=z=>Math.abs(z)<1?0:Math.sign(z);
-const needN=(A,B)=>{let q=tzNights(A.tzd,A.el);if(B&&Math.abs(A.tzd)>=4&&Math.abs(B.tzd)>=4&&dirOf(A.tzd)!==dirOf(B.tzd))q=Math.max(q,3);
+/* night duty: touches 02:00-04:59 home time; before a day duty (report before 17:00) you need a local night at home (EASA/GCAA disruptive-schedule rule) */
+const nightD=A=>{for(let k=addDays(keyL(A.s),-1);k<=keyL(A.e);k=addDays(k,1)){const w0=Date.parse(k+'T00:00:00Z')-4*H+2*H;if(A.s<w0+3*H&&A.e>w0)return true}return false};
+const needN=(A,B)=>{let q=tzNights(A.tzd,A.el);if(B&&Math.abs(A.tzd)>=4&&Math.abs(B.tzd)>=4&&dirOf(A.tzd)!==dirOf(B.tzd))q=Math.max(q,3);if(B&&nightD(A)&&new Date(B.s+4*H).getUTCHours()<17)q=Math.max(q,1);
  if(A.n>=1)q=Math.max(q,B&&dirOf(A.tzd)&&dirOf(B.tzd)&&dirOf(A.tzd)!==dirOf(B.tzd)?2:1);return q};
-const restWhy=(A,B)=>{const z=Math.abs(A.tzd);if(B&&z>=4&&Math.abs(B.tzd)>=4&&dirOf(A.tzd)!==dirOf(B.tzd))return'east/west transition';if(z>=4)return Math.round(z*10)/10+' h time-zone recovery';return'post-layover rest'};
+const restWhy=(A,B)=>{const z=Math.abs(A.tzd);if(B&&z>=4&&Math.abs(B.tzd)>=4&&dirOf(A.tzd)!==dirOf(B.tzd))return'east/west transition';if(z>=4)return Math.round(z*10)/10+' h time-zone recovery';if(B&&A.n>=1&&dirOf(A.tzd)&&dirOf(B.tzd)&&dirOf(A.tzd)!==dirOf(B.tzd))return'east/west switch after a layover';if(A.n>=1)return'post-layover rest';return'recovery after night duty'};
 const pairOK=(A,B)=>A.e<=B.s?(B.s-A.e>=Math.max(12*H,0)&&lnights(A.e,B.s)>=needN(A,B)):(A.s-B.e>=12*H&&lnights(B.e,A.s)>=needN(B,A));
 function addRest(keys,busy,added,tag){const all=tripsOf([...S.duties,...added]).sort((a,b)=>a.s-b.s);
  all.forEach((A,i)=>{const B=all[i+1],q=needN(A,B);if(!q)return;let k=keyL(A.e),c=0,last=null;while(c<q){const w0=Date.parse(k+'T00:00:00Z')-4*H+22*H;if(Math.min(w0+10*H,Infinity)-Math.max(A.e,w0)>=8*H){c++;last=k}k=addDays(k,1);if(k>addDays(keyL(A.e),8))break}
@@ -1212,7 +1214,7 @@ function pickDiverse(r,mk,pool){const fl=pool.filter(d=>d.type==='FLT'&&dk(d).sl
  const fresh=groups[g].filter(R=>!dests.has(R[2]));return pick(r,fresh.length?fresh:groups[g])}
 function eyTrips(r,keys,busy,added,tag,dim){const free=k=>!busy.has(k),tgt=99;let tc=0,lc=0;const mk=keys[0].slice(0,7),blkOf=L=>L.filter(d=>d.type==='FLT').reduce((a,d)=>a+d.legs.reduce((b,l)=>b+(l.on-l.off),0),0),bH=(S.lim.bhMin??70)*H,bX=(S.lim.bhMax??85)*H,bT=bH+r()*(bX-bH);let bl=blkOf(S.duties.filter(d=>dk(d).slice(0,7)===mk));
  const pool=()=>[...S.duties,...added],restOK=L=>L.every(d=>isAll(d)||pool().every(x=>isAll(x)||d.start>=x.end+12*H||d.end+12*H<=x.start));
- const pm=addDays(keys[0],-35).slice(0,7),cm=keys[0].slice(0,7),used=new Set(['EY302',...S.duties.filter(d=>isFlt(d)&&d.m?.trip&&dk(d).slice(0,7)>=pm&&dk(d).slice(0,7)<cm).map(d=>d.m.trip.split('/')[0])]);for(let a=0;a<1500&&bl<bT;a++){const R=a<1100?pickDiverse(r,mk,pool()):pick(r,ROT),n=R[10]||0;if(!n&&tc-lc>=2&&a<1200)continue;if(used.has(R[0])&&used.size<ROT.length)continue;const span=n+1;if(keys.length<span)break;
+ const pm=addDays(keys[0],-35).slice(0,7),cm=keys[0].slice(0,7),used=new Set(['EY302',...S.duties.filter(d=>isFlt(d)&&d.m?.trip&&dk(d).slice(0,7)>=pm&&dk(d).slice(0,7)<=cm).map(d=>d.m.trip.split('/')[0])]);for(let a=0;a<1500&&bl<bT;a++){const R=a<1100?pickDiverse(r,mk,pool()):pick(r,ROT),n=R[10]||0;if(!n&&tc-lc>=2&&a<1200)continue;if(used.has(R[0])&&used.size<ROT.length)continue;const span=n+1;if(keys.length<span)break;
   const i=Math.floor(r()*(keys.length-span+1)),ks=keys.slice(i,i+span);if(!ks.every(free))continue;if(!opOK(R[0],ks[0])||!opWin(R[0],ks.at(-1)))continue;
   
   const t=rotTrip(r,R,ks[0]);if(!t||keyL(t.end)>addDays(ks.at(-1),1)||keyL(t.report)<ks[0]||!restOK(t.out))continue;{const T=tripsOf(t.out)[0];if(!tripsOf(pool()).every(U=>pairOK(U,T)))continue}if(n&&r()<.15){const fl=t.out.filter(isFlt),x=fl[r()<.5?0:1];x.type='POS';x.note='Positioning as passenger in business class on '+(x.m?.trip||'')+' · '+(x.note||'')}const tb=blkOf(t.out);if(bl+tb>bX)continue;
