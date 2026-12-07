@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crewing Flight Deck</title>
+<meta name="claude:search" content="A pilot roster app for a simulated Etihad 787 first officer based in Abu Dhabi. Shows the month as a colour-coded duty grid, timeline and eCrew-style list, with trip sheets, flight and duty limits, pay, crew control changes and standby callouts. Links to a crew portal for bidding, leave and swaps.">
 <style>
 /* VOICE calm everyday tool for one pilot
    IDEA the paper month roster: a strip per day saying where you sleep, boxes for each duty
@@ -430,7 +431,7 @@ h2{color:#3e5160;font-weight:400}
    <div class="panel">
     <label for="myName">Your name</label><input id="myName" placeholder="e.g. Den">
     <label>Times shown in</label>
-    <div class="seg" role="group" aria-label="Time zone"><button id="tzL">Dubai (UTC+4)</button><button id="tzU">UTC</button></div>
+    <div class="seg" role="group" aria-label="Time zone"><button id="tzL">Abu Dhabi (UTC+4)</button><button id="tzU">UTC</button></div>
     <label hidden>Flying</label>
     <div class="seg" role="group" aria-label="Operation" hidden><button id="modeJ">Global 6000</button><button id="modeA">Etihad 787</button></div>
     <p class="note" style="margin-top:12px" id="roleNote">Global 6000 · First Officer · Dubai base</p>
@@ -452,6 +453,13 @@ h2{color:#3e5160;font-weight:400}
     <p class="note" style="margin-top:6px">Other months get an office day instead of training.</p>
     <div class="row" style="margin-top:12px"><button class="pri" id="genNext">Generate next month now</button></div>
     <p class="note" id="genMsg" style="margin-top:8px">Trips go worldwide with crew, passengers, mission cards, hotels and FBOs. You get a reminder 60 minutes before every report.</p>
+   </div>
+   <div class="panel" id="cpP">
+    <h3>Crew Portal</h3>
+    <p class="note">Bid for next month, apply for leave and swap trips in Crew Portal. The two apps can't read each other's saved data, so they pass a code.</p>
+    <div class="row"><a href="https://claude.ai/artifact/7F2VwyhVamVtRu7c4hszB5" style="font-weight:600">Open Crew Portal</a><button id="cpCopy" class="pri">Copy my roster for Crew Portal</button></div>
+    <label for="cpIn">Paste an update from Crew Portal</label><textarea id="cpIn" style="min-height:60px" placeholder="CFDSYNC1:…"></textarea>
+    <div class="row" style="margin-top:8px"><button class="pri" id="cpApply">Apply update</button><span id="cpMsg" class="note"></span></div>
    </div>
    <div class="panel">
     <h3>Backup and app</h3>
@@ -537,7 +545,7 @@ const H=3600e3,D=86400e3,M=6e4,$=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const VER=14;
 let S={duties:[],tz:1,name:'',lim:{},pay:{},sample:false,ver:VER,mode:'jet',vw:'grid'},prev=null,ref=null,editing=null,mOff=0,selId=null;
-const off=()=>S.tz?4*H:0,tzl=()=>S.tz?'Dubai':'UTC';
+const off=()=>S.tz?4*H:0,tzl=()=>S.tz?(AIR()?'Abu Dhabi':'Dubai'):'UTC';
 const key=t=>new Date(t+off()).toISOString().slice(0,10);
 const keyL=t=>new Date(t+4*H).toISOString().slice(0,10);
 const isAll=d=>ALLDAY.includes(d.type);
@@ -1894,6 +1902,18 @@ function doRestore(txt){try{const v=JSON.parse(String(txt).trim());if(!Array.isA
  const f=sorted().find(d=>d.end>Date.now());if(f){const n=new Date(),k=dk(f);mOff=(+k.slice(0,4)-n.getUTCFullYear())*12+(+k.slice(5,7)-1-n.getUTCMonth())}
  commit('Roster loaded. Clients may change trips without warning.');location.hash='calendar';return true}catch(e){$('bkMsg').textContent='That roster could not be read. Try Load roster file instead.';return false}}
 $('bkRestore').onclick=()=>doRestore($('bkIn').value);
+/* Crew Portal link: roster out, bid awards / swaps / leave in */
+$('cpCopy').onclick=e=>{const now=Date.now();copy('CFDROSTER1:'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,name:S.name,duties:S.duties.filter(d=>d.end>now-40*D),reqs:S.reqs||[],genMonths:S.genMonths||[],at:now})))),e.target)};
+$('cpApply').onclick=()=>{const t=$('cpIn').value.trim();let o;try{o=JSON.parse(decodeURIComponent(escape(atob(t.replace(/^CFDSYNC1:/,'')))))}catch(e){$('cpMsg').textContent='That code could not be read. Copy it again in Crew Portal.';return}
+ if(!Array.isArray(o?.ops)){$('cpMsg').textContent='That is not a Crew Portal update.';return}
+ const clean=L=>(Array.isArray(L)?L:[]).filter(d=>d&&TYPES[d.type]&&Number.isFinite(d.start)&&Number.isFinite(d.end)&&d.end>d.start).map(d=>({...d,id:String(d.id||uid()).slice(0,20),legs:(Array.isArray(d.legs)?d.legs:[]).filter(l=>l&&Number.isFinite(l.off)&&Number.isFinite(l.on)&&typeof l.dep==='string'&&typeof l.arr==='string')}));
+ snap();const done=S.syncDone??=[];let n=0;
+ for(const op of o.ops){if(!op||!op.sid||done.includes(op.sid))continue;done.push(op.sid);n++;
+  if(op.op==='month'){const mk=String(op.mk||'').slice(0,7);if(!/^\d{4}-\d\d$/.test(mk))continue;const early=new Set(S.duties.filter(d=>dk(d).slice(0,7)<mk&&d.tid).map(d=>d.tid));S.duties=S.duties.filter(d=>dk(d).slice(0,7)!==mk||(d.tid&&early.has(d.tid)));S.duties.push(...clean(op.duties).map(d=>({...d,gen:mk})));if(!(S.genMonths??=[]).includes(mk))S.genMonths.push(mk)}
+  else if(op.op==='swap'){const add=clean(op.add);if(op.removeTid)S.duties=S.duties.filter(d=>d.tid!==op.removeTid);S.duties=S.duties.filter(d=>!(['OFF','HSB','ASB','REST'].includes(d.type)&&add.some(a=>a.start<d.end&&d.start<a.end)));add.forEach(d=>d.chg=true);S.duties.push(...add)}
+  else if(op.op==='leave'){(Array.isArray(op.reqs)?op.reqs:[]).forEach(q=>{if(/^\d{4}-\d\d-\d\d$/.test(q?.from)&&/^\d{4}-\d\d-\d\d$/.test(q?.to))(S.reqs??=[]).push({rid:uid(),kind:'leave',from:q.from,to:q.to,at:Date.now(),pre:!(S.genMonths||[]).includes(q.from.slice(0,7)),status:'approved',why:'Approved in Crew Portal'})})}
+  if(op.note)note(op.op==='swap'?'change':op.op==='month'?'roster':'request',String(op.note.title||'Crew Portal update').slice(0,120),String(op.note.body||'').slice(0,400),Date.now(),null)}
+ S.duties.sort((a,b)=>a.start-b.start);$('cpIn').value='';if(!n){$('cpMsg').textContent='Already applied.';return}$('cpMsg').textContent='';commit(n+' update'+(n>1?'s':'')+' from Crew Portal applied');location.hash='calendar'};
 $('bkFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;doRestore(await f.text());e.target.value=''};
 (async()=>{try{const dt=await claude.use('desktop');if(dt&&await dt.install?.state?.()==='available'){$('installW').hidden=false;$('installBtn').onclick=()=>dt.install.request().catch(()=>{})}}catch(e){}})();
 
