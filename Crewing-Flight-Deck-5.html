@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crewing Flight Deck</title>
-<meta name="claude:search" content="A pilot roster app for a simulated Etihad 787 first officer based in Abu Dhabi. Shows the month as a colour-coded duty grid, timeline and eCrew-style list, with trip sheets, flight and duty limits, pay, crew control changes and standby callouts. Links to a crew portal for bidding, leave and swaps.">
+<meta name="claude:search" content="A pilot roster app for a simulated airline pilot: a flydubai 737 second officer in Dubai, or an Etihad 787 first officer in Abu Dhabi. Shows the month as a colour-coded duty grid, timeline and eCrew-style list, with trip sheets, flight and duty limits, pay, crew control changes and standby callouts. Links to a crew portal for bidding, leave and swaps.">
 <style>
 /* VOICE calm everyday tool for one pilot
    IDEA the paper month roster: a strip per day saying where you sleep, boxes for each duty
@@ -432,7 +432,7 @@ h2{color:#3e5160;font-weight:400}
     <label for="myName">Your name</label><input id="myName" placeholder="e.g. Den">
     <label>Times shown in</label>
     <div class="seg" role="group" aria-label="Time zone"><button id="tzL">Abu Dhabi (UTC+4)</button><button id="tzU">UTC</button></div>
-    <label hidden>Flying</label>
+    <label>Airline</label><div class="seg" role="group" aria-label="Airline"><button id="carEY" type="button">Etihad 787 FO</button><button id="carFZ" type="button">flydubai 737 SO</button></div>
     <div class="seg" role="group" aria-label="Operation" hidden><button id="modeJ">Global 6000</button><button id="modeA">Etihad 787</button></div>
     <p class="note" style="margin-top:12px" id="roleNote">Global 6000 · First Officer · Dubai base</p>
    </div>
@@ -469,6 +469,7 @@ h2{color:#3e5160;font-weight:400}
     <label for="bkFile">Or load a roster file (.txt)</label><input type="file" id="bkFile" accept=".txt,.json,text/plain,application/json">
     <div id="alertW" hidden style="margin-top:14px"><button id="alertBtn">Turn on callout alerts</button><p class="note" id="alertMsg" style="margin:6px 0 0"></p></div>
     <div id="installW" hidden style="margin-top:14px"><button class="pri" id="installBtn">Install as desktop app</button></div>
+    <div id="nativeW" hidden style="margin-top:14px"><button id="nativeBtn">Test a phone alarm in 2 minutes</button><p class="note" id="nativeMsg" style="margin:6px 0 0"></p></div>
     <p class="note" id="storeNote" style="margin-top:12px"></p>
    </div>
   </div>
@@ -535,8 +536,8 @@ h2{color:#3e5160;font-weight:400}
 const TYPES={FLT:['Flight','fl'],POS:['Positioning','fl'],ASB:['Airport standby','sb'],HSB:['Home standby','sb'],SIM:['Simulator','ot'],GND:['Ground training','ot'],MED:['Medical','ot'],OFC:['Office','ot'],OFF:['Day off','off'],AL:['Annual leave','off'],SCK:['Sick','off'],LO:['Layover','loc'],REST:['Post-trip rest','off']};
 const CODE={REST:'REST',ASB:'ASBY',HSB:'HSBY',SIM:'SIM',GND:'GND',MED:'MED',OFC:'OFC',OFF:'OFF',AL:'LEAVE',SCK:'SICK'};
 const ALLDAY=['OFF','AL','SCK','LO','REST'],FREE=['OFF','AL'],NODUTY=['OFF','AL','SCK','HSB','LO','REST'];
-const ROLES={CPT:'Captain',FO:'First Officer',RP:'Relief pilot',CSM:'Cabin manager',CC:'Cabin crew'},PILOT=['CPT','FO','RP'],isCab=c=>c.r==='CC'||c.r==='CSM';
-let MAXP=3,MAXC=2,SEATS=13;const BASE='DWC',AIR=()=>S.mode==='air',HOME=()=>AIR()?['AUH']:['DWC'],HOMEAP=()=>AIR()?'OMAA':'OMDW';
+const ROLES={CPT:'Captain',FO:'First Officer',RP:'Relief pilot',CSM:'Cabin manager',CC:'Cabin crew',SO:'Second Officer'},PILOT=['CPT','FO','SO','RP'],isCab=c=>c.r==='CC'||c.r==='CSM';
+let MAXP=3,MAXC=2,SEATS=13;const BASE='DWC',AIR=()=>S.mode==='air',HOME=()=>AIR()?[S.carrier==='FZ'?'DXB':'AUH']:['DWC'],HOMEAP=()=>AIR()?(S.carrier==='FZ'?'OMDB':'OMAA'):'OMDW';
 const IATA={OMDW:'DWC',OMDB:'DXB',OMAA:'AUH',OMSJ:'SHJ',OTHH:'DOH',OTBD:'DOH',OBBI:'BAH',OKKK:'KWI',OEJN:'JED',OERK:'RUH',OOMS:'MCT',OLBA:'BEY',LLBG:'TLV',HECA:'CAI',RJTT:'HND',RJAA:'NRT',VABB:'BOM',VIDP:'DEL',WSSS:'SIN',WSSL:'XSP',VHHH:'HKG',ZBAA:'PEK',VTBS:'BKK',LFMN:'NCE',LFPB:'LBG',LFPG:'CDG',EGGW:'LTN',EGLF:'FAB',EGLL:'LHR',EGKB:'BQH',LSGG:'GVA',LSZH:'ZRH',LIRA:'CIA',LIML:'LIN',LEMD:'MAD',LEPA:'PMI',EDDM:'MUC',LOWW:'VIE',LTFM:'IST',UUWW:'VKO',FAOR:'JNB',FALA:'HLA',FACT:'CPT',HKJK:'NBO',KTEB:'TEB',KVNY:'VNY',YSSY:'SYD',FMMI:'TNR',HUEN:'EBB',EINN:'SNN',KTEX:'TEX',CYYR:'YYR',KMTJ:'MTJ',BIKF:'KEF',CYQX:'YQX'};
 const LIMS=[{k:'d7',label:'Duty, 7 days',h:60,days:7,kind:'duty'},{k:'d28',label:'Duty, 28 days',h:190,days:28,kind:'duty'},{k:'f28',label:'Flight time, 28 days',h:100,days:28,kind:'flt'},{k:'f365',label:'Flight time, 12 months',h:1000,days:365,kind:'flt'},{k:'fcy',label:'Flight time, calendar year',h:900,days:0,kind:'flt'}];
 const PAYDEF=[{k:'basic',label:'Basic salary (AED / month)',v:35000},{k:'housing',label:'Housing allowance (AED / month)',v:10000},{k:'transport',label:'Transport allowance (AED / month)',v:0},{k:'pd',label:'Per diem (USD / night away)',v:150},{k:'fx',label:'USD to AED rate',v:3.6725},{k:'other',label:'Other this month (AED)',v:0},{k:'fph',label:'Flying pay (AED / block hour)',v:0}];
@@ -545,7 +546,7 @@ const H=3600e3,D=86400e3,M=6e4,$=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const VER=14;
 let S={duties:[],tz:1,name:'',lim:{},pay:{},sample:false,ver:VER,mode:'jet',vw:'grid'},prev=null,ref=null,editing=null,mOff=0,selId=null;
-const off=()=>S.tz?4*H:0,tzl=()=>S.tz?(AIR()?'Abu Dhabi':'Dubai'):'UTC';
+const off=()=>S.tz?4*H:0,tzl=()=>S.tz?(AIR()&&S.carrier!=='FZ'?'Abu Dhabi':'Dubai'):'UTC';
 const key=t=>new Date(t+off()).toISOString().slice(0,10);
 const keyL=t=>new Date(t+4*H).toISOString().slice(0,10);
 const isAll=d=>ALLDAY.includes(d.type);
@@ -683,7 +684,7 @@ function renderCal(){
  $('weeks').innerHTML=h;
  $('samp').hidden=!S.sample;
  $('goMe').textContent=(S.name||'Me').trim().slice(0,3)||'Me';
- $('modeTag').textContent=AIR()?'Etihad 787 · Abu Dhabi':'Global 6000 · Dubai';renderAlt();renderBar();renderKpis(first,dim);
+ $('modeTag').textContent=AIR()?CAR().tag:'Global 6000 · Dubai';renderAlt();renderBar();renderKpis(first,dim);
 }
 
 function renderKpis(first,dim){const mk=first.slice(0,7),now=Date.now(),me=Date.parse(addDays(first,dim)+'T00:00:00Z')-off();let bl=0,du=0,sec=0,blDone=0;
@@ -691,13 +692,13 @@ function renderKpis(first,dim){const mk=first.slice(0,7),now=Date.now(),me=Date.
  const L=k=>(S.lim[k]??LIMS.find(x=>x.k===k).h)*H,b28=totals(now,LIMS[2]),d28=totals(now,LIMS[1]),b12=totals(now,LIMS[3]),cell=(a,v,s,warn)=>`<div${warn?' class="hi"':''}><span>${a}</span><b class="t">${v}</b>${s?`<small>${s}</small>`:''}</div>`;
  $('kpis').innerHTML=`<div class="kh"><span>Flight / duty totals</span><span>${esc(fmtDay(first,{month:'long'}))}</span></div><div class="kg">${cell('Block',hrs(bl),`${hrs(blDone)} flown`)}${cell('Duty',hrs(du),'month')}${cell('Sectors',sec,'month')}${cell('Block 28d',hrs(b28),`of ${L('f28')/H} h`,b28>L('f28')*.9)}${cell('Duty 28d',hrs(d28),`of ${L('d28')/H} h`,d28>L('d28')*.9)}${cell('Block 12m',hrs(b12),`of ${L('f365')/H} h`,b12>L('f365')*.9)}</div>`}
 function renderBar(){const last=sorted().filter(d=>d.type!=='LO').at(-1),pub=fmtDay(last?dkEnd(last):today(),{day:'2-digit',month:'short'}),nc=S.duties.filter(d=>d.chg).length;
- $('crewbar').innerHTML=`<span><b>${esc((S.name||'Crew member').toUpperCase())}</b> · ${AIR()?'B787 · FO · AUH':'GL6000 · FO · DWC'}</span><span>Published until ${esc(pub)}${nextPub()}${nc?` · <span class="chgp" id="chgGo">${nc} change${nc>1?'s':''}</span>`:''}</span>`}
+ $('crewbar').innerHTML=`<span><b>${esc((S.name||'Crew member').toUpperCase())}</b> · ${AIR()?CAR().bar:'GL6000 · FO · DWC'}</span><span>Published until ${esc(pub)}${nextPub()}${nc?` · <span class="chgp" id="chgGo">${nc} change${nc>1?'s':''}</span>`:''}</span>`}
 document.addEventListener('click',e=>{if(e.target.closest('#chgGo')){S.vw='ecrew';store.save();renderAlt()}});
 /* pay */
 const PAYAIR={basic:26000,housing:13297,transport:0,pd:0,fx:3.6725,other:0,fph:73.92};
-const pv=k=>(AIR()?S.payA:S.pay)?.[k]??(AIR()?PAYAIR[k]:PAYDEF.find(x=>x.k===k).v)??0;
+const pv=k=>(AIR()?(S.carrier==='FZ'?S.payF:S.payA):S.pay)?.[k]??(AIR()?(S.carrier==='FZ'?PAYFZ:PAYAIR)[k]:PAYDEF.find(x=>x.k===k).v)??0;
 function payFor(first){const Y=+first.slice(0,4),Mo=+first.slice(5,7)-1,dim=new Date(Date.UTC(Y,Mo+1,0)).getUTCDate(),away=[];
- for(let i=0;i<dim;i++){const k=addDays(first,i),w=whereAt(k);if(w&&!(AIR()?['AUH']:['DWC','DXB']).includes(ia(w)))away.push([k,ia(w)])}
+ for(let i=0;i<dim;i++){const k=addDays(first,i),w=whereAt(k);if(w&&!(AIR()?HOME():['DWC','DXB']).includes(ia(w)))away.push([k,ia(w)])}
  const pdAED=away.length*pv('pd')*pv('fx');let bl=0;for(const d of S.duties)if(isFlt(d)&&dk(d).slice(0,7)===first.slice(0,7))bl+=block(d);const fpAED=bl/H*pv('fph');
  return{away,pdAED,bl,fpAED,total:pv('basic')+pv('housing')+pv('transport')+pdAED+fpAED+pv('other')}}
 const aed=v=>'AED '+Math.round(v).toLocaleString('en-US');
@@ -709,7 +710,7 @@ function renderPay(){const n=new Date(),f=new Date(Date.UTC(n.getUTCFullYear(),n
  $('awayN').textContent=P.away.length+' nights';
  $('awayDays').innerHTML=P.away.map(([k,c])=>`<span>${esc(fmtDay(k,{day:'numeric',month:'short'}))} · ${esc(c)}</span>`).join('')||'<span style="border-color:var(--line);color:var(--mut)">None this month</span>';
  $('payEdit').innerHTML=PAYDEF.map(x=>`<div><label for="pay-${x.k}">${x.label}</label><input type="number" step="any" id="pay-${x.k}" data-p="${x.k}" value="${pv(x.k)}"></div>`).join('');
- $('payNote').textContent=AIR()?'Defaults follow the Etihad 787 FO figures from the recruitment slides: AED 26,000 basic, AED 13,297 housing, and about AED 73.92 per block hour of flying pay (AED 5,544 for 75 hours, layover allowance included). Change them to match your contract.':'Defaults follow a typical advertised UAE package for a BD700 (Global) FO: AED 45,000 a month including AED 10,000 housing, plus USD 150 per diem when out of base. Change them to match your ExecuJet contract.'}
+ $('payNote').textContent=AIR()&&S.carrier==='FZ'?'Defaults follow the flydubai Second Officer package on its careers page: AED 22,465 a month (basic, housing and transport together), tax free. The page lists no separate flying pay for Second Officers, so flying pay is 0 here; change it if your contract has one. Leave is 36 days a year.':AIR()?'Defaults follow the Etihad 787 FO figures from the recruitment slides: AED 26,000 basic, AED 13,297 housing, and about AED 73.92 per block hour of flying pay (AED 5,544 for 75 hours, layover allowance included). Change them to match your contract.':'Defaults follow a typical advertised UAE package for a BD700 (Global) FO: AED 45,000 a month including AED 10,000 housing, plus USD 150 per diem when out of base. Change them to match your ExecuJet contract.'}
 
 /* standby callouts */
 const DESTS=[
@@ -792,7 +793,7 @@ let nextT=0;function armNext(){clearTimeout(nextT);const now=Date.now();let best
 $('callView').onclick=()=>{ring(false);$('call').hidden=true;if(callShown){selId=callShown;renderTrip();location.hash='trip'}};
 function checkCallouts(){if(!$('call').hidden)return;const now=Date.now(),since=S.simSince||0;
  for(const d of sorted()){if(!isSB(d)||d.start<since)continue;const t=callTime(d);if(t&&t<=now&&now<d.end+24*H){doCallout(d,t);return}}}
-function scheduleNative(){if(!window.AndroidBridge?.schedule)return;const now=Date.now(),list=[];
+function scheduleNative(){if(!window.AndroidBridge?.schedule)return;const now=Date.now(),list=[];if(S.testAlarmAt>now)list.push({id:'test'+S.testAlarmAt,at:S.testAlarmAt,title:'Test alarm: crew control',text:'Phone alarms work with Crewing Flight Deck closed.'});
  for(const d of S.duties){const t=callTime(d);if(t&&t>now&&t<now+30*D&&d.start>=(S.simSince||0))list.push({id:d.id,at:t,title:'Crew control: callout',text:'You are called out from standby. Open the roster for your trip.'})}
   for(const d of S.duties)if(isFlt(d)&&!d.rem60&&d.start-60*M>now&&d.start<now+30*D)list.push({id:'r'+d.id,at:d.start-60*M,title:'Report in 60 min',text:`${d.m?.trip?d.m.trip+' ':''}${route(d)} · report ${hm(d.start)} · off blocks ${hm(d.legs[0].off)} ${tzl()}`});
  for(const n of (S.notices||[]))if(!n.seen&&n.t>now&&n.t<now+30*D)list.push({id:'n'+n.nid,at:n.t,title:`${KLAB[n.kind]}: ${n.title}`,text:n.body});
@@ -1120,14 +1121,14 @@ const blkA=(a,b)=>Math.round((gcnm(a,b)/440+.45)*12)*5*M;
 const airPax=m=>{const s=m.seats||SEATS,c=m.cfg||[0,Math.round(s*.1),s-Math.round(s*.1)];return `<div class="sh-sec"><h3>Passengers <small>${m.paxCount||0} of ${s} seats booked</small></h3><div class="mbar"><i style="width:${Math.min(100,Math.round((m.paxCount||0)/s*100))}%"></i></div><p class="note">${esc(m.ac||'B787-9')} · ${[c[0]?c[0]+' First':'',c[1]?c[1]+' Business':'',c[2]+' Economy'].filter(Boolean).join(', ')}</p></div>`};
 function makeAirTrip(r,dst,off0,report0,opt={}){const[ap,city,n,hn,hs,ak]=dst,A=ACT[opt.ac||ak||'320'],typ=opt.typ||pick(r,A.ty),reg=opt.reg||pick(r,A.regs),seats=A.seats,fn=opt.fn||(200+Math.floor(r()*350)*2);
  const leg=(a,b,o)=>({dep:a,arr:b,off:o,on:o+blkA(a,b)}),tid=uid(),out=[],fB=(S.lim.fdpB??13)*H;let seq;
- if(!n){const l1=leg('OMAA',ap,off0),l2=leg(ap,'OMAA',l1.on+60*M);seq=[[l1,l2]]}
- else{const l1=leg('OMAA',ap,off0),back=Math.round((l1.on+(n*24+Math.round(r()*4)-1)*H)/(5*M))*5*M;seq=[[l1],[leg(ap,'OMAA',back)]]}
+ if(!n){const l1=leg(HOMEAP(),ap,off0),l2=leg(ap,HOMEAP(),l1.on+60*M);seq=[[l1,l2]]}
+ else{const l1=leg(HOMEAP(),ap,off0),back=Math.round((l1.on+(n*24+Math.round(r()*4)-1)*H)/(5*M))*5*M;seq=[[l1],[leg(ap,HOMEAP(),back)]]}
  const fd=seq.map((L,i)=>[i===0&&report0?report0:L[0].off-75*M,L.at(-1).on+30*M]);if(fd.some(([a,b])=>b-a>Math.max(fB,22*H)))return null;
- const fresh=(L,k)=>{const f=L.filter(x=>!RECENT.includes(x));return f.length>=k?f:L},cc=[...fresh(CCA,A.cc)].sort(()=>r()-.5).slice(0,A.cc),cap=opt.capt||pick(r,fresh(CAPTA,1));RECENT.push(cap,...cc);while(RECENT.length>60)RECENT.shift();const crew=[{r:'CPT',n:cap},{r:'FO',n:S.name||'You'},...cc.map((x,i)=>({r:i?'CC':'CSM',n:x}))];
- seq.forEach((L,i)=>{const[st,en]=fd[i],hotel=i===0&&n?{n:hn,s:hs,city,nights:n,ref:'EYC-'+(10000+Math.floor(r()*89999))}:null;
-  const m={trip:n?'EY'+(fn+i):'EY'+fn+'/'+(fn+1),tail:reg,ac:typ,client:'',kind:'Airline',crew,pax:[],paxCount:Math.round(seats*(.72+r()*.26)),seats,cfg:A.cfg,gate:pick(r,['A','A','B','C'])+(1+Math.floor(r()*40)),hotel,
+ const fresh=(L,k)=>{const f=L.filter(x=>!RECENT.includes(x));return f.length>=k?f:L},cc=[...fresh(CCA,A.cc)].sort(()=>r()-.5).slice(0,A.cc),cap=opt.capt||pick(r,fresh(CAPTA,1));RECENT.push(cap,...cc);while(RECENT.length>60)RECENT.shift();const crew=[{r:'CPT',n:cap},{r:CAR().rank,n:S.name||'You'},...cc.map((x,i)=>({r:i?'CC':'CSM',n:x}))];
+ seq.forEach((L,i)=>{const[st,en]=fd[i],hotel=i===0&&n?{n:hn,s:hs,city,nights:n,ref:CAR().code+'C-'+(10000+Math.floor(r()*89999))}:null;
+  const m={trip:n?CAR().code+(fn+i):'EY'+fn+'/'+(fn+1),tail:reg,ac:typ,client:'',kind:'Airline',crew,pax:[],paxCount:Math.round(seats*(.72+r()*.26)),seats,cfg:A.cfg,gate:pick(r,['A','A','B','C'])+(1+Math.floor(r()*40)),hotel,
    catering:'Crew meals: '+pick(r,['one hot meal and a sandwich box','crew meal from the business-class menu','hot meal, fruit and a snack box']),transport:hotel?'Crew bus to '+hn:'Crew transport home',
-   depFbo:i===0?'Zayed International · Terminal A · crew centre':city+' · crew briefing at the gate',arrFbo:i===0?(n?city+' arrivals · crew bus to the hotel':'Abu Dhabi · Terminal A'):'Abu Dhabi · Terminal A',destCity:city,dest:ap,
+   depFbo:i===0?CAR().dep:city+' · crew briefing at the gate',arrFbo:i===0?(n?city+' arrivals · crew bus to the hotel':CAR().arr):CAR().arr,destCity:city,dest:ap,
    tech:n?[]:[{apt:ap,fbo:city+' · gate turnaround',turn:true,tasks:'60 min turnaround: crew stay on board, walkaround and refuel'}]};
   out.push({id:uid(),type:'FLT',start:st,end:en,legs:L,m,note:''});
   if(i<seq.length-1)addLO(out,en,fd[i+1][0],city)});
@@ -1140,7 +1141,7 @@ const m0=out=>out.find(isFlt)?.m?.trip||'EY';
    - rotation with >=4 h time difference: 2-5 local nights at base, by time difference and time away
    - eastward then westward (or reverse) rotations, each >=4 h: at least 3 local nights between them
    - app's company rule (stricter than the regulation): after any layover, 1 local night; 2 if the next trip goes the opposite way */
-let TZOF0=null;const TZOF=new Proxy({},{get:(o,k)=>{if(!TZOF0){TZOF0={};ROT787.forEach(R=>TZOF0[R[2]]=R[4]-4)}return TZOF0[k]}});
+let TZOF0=null;const TZOF=new Proxy({},{get:(o,k)=>{if(!TZOF0){TZOF0={};ROT.forEach(R=>TZOF0[R[2]]=R[4]-4)}return TZOF0[k]}});
 const tripsOf=L=>{const g={};L.filter(isFlt).forEach(d=>{const k=d.tid||d.id;(g[k]??=[]).push(d)});return Object.values(g).map(F=>{F.sort((a,b)=>a.start-b.start);const m=F[0].m||{},dst=m.dest||F[0].legs?.[0]?.arr;
  return{s:F[0].start,e:F.at(-1).end,tzd:m.tzd??TZOF[dst]??0,n:m.nts??(F.length>1?1:0),el:(F.at(-1).start-F[0].start)/H,city:m.destCity||''}})};
 const lnights=(a,b)=>{let c=0;for(let k=addDays(keyL(a),-1);k<=keyL(b);k=addDays(k,1)){const w0=Date.parse(k+'T00:00:00Z')-4*H+22*H,w1=w0+10*H;if(Math.min(b,w1)-Math.max(a,w0)>=8*H)c++}return c};
@@ -1297,7 +1298,7 @@ const ROT787=[
  ['EY218','EY219','VIDP','Delhi',5.5,'22:10','03:00','04:35','06:55','B787-9'],
  ['EY216','EY217','VIDP','Delhi',5.5,'14:30','19:20','22:05','00:25','B787-9'],
  ['EY358','EY359','VOHS','Hyderabad',5.5,'14:30','19:30','21:15','23:45','B787-9']];
-const stand=r=>{const g=[['A',1,9],['B',10,26],['C',27,42],['D',43,49]][Math.floor(r()*4)];return g[0]+(g[1]+Math.floor(r()*(g[2]-g[1]+1)))};
+const stand=r=>{if(S.carrier==='FZ')return'F'+(1+Math.floor(r()*12));const g=[['A',1,9],['B',10,26],['C',27,42],['D',43,49]][Math.floor(r()*4)];return g[0]+(g[1]+Math.floor(r()*(g[2]-g[1]+1)))};
 function fixToday(list){const d=list.find(x=>isFlt(x)&&dk(x)==='2026-12-05');if(!d)return;const U=(h,m)=>Date.UTC(2026,11,5,h,m);
  d.legs=[{dep:'OMAA',arr:'OPIS',off:U(19,10),on:U(22,15)},{dep:'OPIS',arr:'OMAA',off:U(23,35),on:U(27,10)}];d.start=U(17,55);d.end=U(27,40);d.rem60=false;
  Object.assign(d.m,{trip:'EY302/303',tail:'A6-AEE',ac:'A321',gate:'B24',dest:'OPIS',destCity:'Islamabad',seats:196,cfg:[0,8,188],depFbo:'Zayed International · Terminal A · crew centre',arrFbo:'Abu Dhabi · Terminal A',tech:[{apt:'OPIS',fbo:'Islamabad · gate turnaround',turn:true,tasks:'80 min turnaround: crew stay on board'}]});
@@ -1330,13 +1331,86 @@ const inP=(x,k)=>(!x.from||k>=x.from)&&(!x.to||k<=x.to);
 const opOK=(fn,k)=>{const w=OPS[fn];if(!w)return true;const dw=new Date(k+'T00:00:00Z').getUTCDay();return w.some(x=>inP(x,k)&&(!x.days||x.days.includes(dw)))};
 const opWin=(fn,k)=>{const w=OPS[fn];return !w||w.some(x=>inP(x,k))};
 const ROTNB=ROT;ROT.length=0;ROT.push(...ROT787);
+/* ===== flydubai 737 second officer ===== */
+const FZ=()=>S.carrier==='FZ';
+Object.assign(LL,{OMDB:[25.253,55.364],LTFJ:[40.898,29.309],UTAA:[37.987,58.361],OEMA:[24.553,39.705],UAAA:[43.352,77.04],UCFM:[43.061,74.478],VAAH:[23.077,72.635],OOMS:[23.593,58.284],VTBD:[13.913,100.607],UTDD:[38.543,68.825],OEGS:[26.303,43.774],URML:[42.817,47.652],URMM:[44.225,43.082],USSS:[56.743,60.803],UGTB:[41.669,44.955],VGHS:[23.843,90.398],HAAB:[8.978,38.799],UUWW:[55.591,37.261],VNKT:[27.697,85.359],VGEG:[22.25,91.813],VOCL:[11.137,75.955],VTSG:[8.099,98.986],VRMM:[4.192,73.529],VCBI:[7.181,79.884],HTZA:[-6.222,39.225],LROP:[44.572,26.102],OEJN:[21.68,39.157],OAKB:[34.566,69.212],UZTT:[41.258,69.281],OPKC:[24.907,67.161],VILK:[26.761,80.889],OSDI:[33.411,36.516],OLBA:[33.821,35.488],OPST:[32.536,74.364],OEDF:[26.471,49.798],OBBI:[26.271,50.634],EPKK:[50.078,19.785],LIME:[45.674,9.704],UDYZ:[40.147,44.396],LIRN:[40.886,14.291],UBBB:[40.468,50.047],LATI:[41.415,19.721],OTHH:[25.273,51.608],HCMH:[9.518,44.089],ORMM:[30.549,47.662],LYBE:[44.818,20.309],LUKK:[46.928,28.931]});
+Object.assign(IATA,{OMDB:'DXB',LTFJ:'SAW',UTAA:'ASB',UAAA:'ALA',UCFM:'FRU',VAAH:'AMD',VTBD:'DMK',UTDD:'DYU',OEGS:'ELQ',URML:'MCX',URMM:'MRV',USSS:'SVX',UGTB:'TBS',VGHS:'DAC',HAAB:'ADD',UUWW:'VKO',VNKT:'KTM',VGEG:'CGP',VOCL:'CCJ',VTSG:'KBV',VRMM:'MLE',VCBI:'CMB',HTZA:'ZNZ',LROP:'OTP',OEJN:'JED',OAKB:'KBL',UZTT:'TAS',OPKC:'KHI',VILK:'LKO',OSDI:'DAM',OLBA:'BEY',OPST:'SKT',OEDF:'DMM',OBBI:'BAH',EPKK:'KRK',LIME:'BGY',UDYZ:'EVN',LIRN:'NAP',UBBB:'GYD',LATI:'TIA',OTHH:'DOH',HCMH:'HGA',ORMM:'BSR',LYBE:'BEG',LUKK:'RMO'});
+/* flydubai turnarounds from DXB. Departure times are from the Flightradar24 board for 7-8 Dec 2026; return times marked FR24 are real,
+   the rest are estimated from distance with a 60 min turnaround. [out, back, icao, city, dest UTC offset, DXB dep, dest arr, dest dep, DXB arr, type] */
+const ROTFZ=[["FZ753", "FZ754", "LTFJ", "Istanbul (Sabiha)", 3, "21:55", "01:00", "03:30", "08:35", "B737-8"],
+ ["FZ731", "FZ732", "UTAA", "Ashgabat", 5, "22:05", "01:20", "02:20", "03:35", "B737-8"],
+ ["FZ827", "FZ828", "OEMA", "Madinah", 3, "22:10", "23:35", "01:20", "04:45", "B737-8"],
+ ["FZ1239", "FZ1240", "UAAA", "Almaty", 5, "22:20", "03:15", "04:15", "07:10", "B737-8"],
+ ["FZ1689", "FZ1690", "UCFM", "Bishkek", 6, "22:25", "04:05", "05:05", "06:45", "B737-8"],
+ ["FZ437", "FZ438", "VAAH", "Ahmedabad", 5.5, "22:35", "02:40", "04:20", "05:25", "B737-8"],
+ ["FZ49", "FZ50", "OOMS", "Muscat", 4, "22:40", "23:35", "00:35", "01:30", "B737-800"],
+ ["FZ1345", "FZ1346", "VTBD", "Bangkok (Don Mueang)", 7, "22:45", "08:10", "09:10", "12:35", "B737-8"],
+ ["FZ777", "FZ778", "UTDD", "Dushanbe", 5, "22:50", "02:40", "03:40", "05:30", "B737-800"],
+ ["FZ871", "FZ872", "OEGS", "Qassim", 3, "23:00", "23:55", "02:00", "04:55", "B737-8"],
+ ["FZ993", "FZ994", "URML", "Makhachkala", 3, "23:10", "01:10", "02:10", "06:10", "B737-8"],
+ ["FZ977", "FZ978", "URMM", "Mineralnye Vody", 3, "23:15", "01:35", "02:35", "06:55", "B737-8"],
+ ["FZ997", "FZ998", "USSS", "Yekaterinburg", 5, "23:55", "05:40", "06:40", "10:25", "B737-8"],
+ ["FZ713", "FZ714", "UGTB", "Tbilisi", 4, "00:15", "03:15", "05:20", "08:20", "B737-8"],
+ ["FZ501", "FZ502", "VGHS", "Dhaka", 6, "00:20", "07:05", "08:05", "10:50", "B737-8"],
+ ["FZ641", "FZ642", "HAAB", "Addis Ababa", 3, "00:30", "03:00", "04:00", "08:30", "B737-8"],
+ ["FZ969", "FZ970", "UUWW", "Moscow (Vnukovo)", 3, "00:35", "04:35", "05:35", "11:35", "B737-8"],
+ ["FZ8399", "FZ8400", "VNKT", "Kathmandu", 5.75, "00:50", "06:40", "07:40", "10:00", "B737-8"],
+ ["FZ563", "FZ564", "VGEG", "Chattogram", 6, "01:20", "08:20", "09:20", "12:20", "B737-8"],
+ ["FZ429", "FZ430", "VOCL", "Kozhikode", 5.5, "01:30", "06:45", "07:45", "10:00", "B737-8"],
+ ["FZ1025", "FZ1026", "VRMM", "Mal\u00e9", 5, "02:00", "07:10", "08:10", "11:20", "B737-8"],
+ ["FZ579", "FZ580", "VCBI", "Colombo", 5.5, "02:15", "08:15", "09:15", "12:15", "B737-8"],
+ ["FZ1259", "FZ1260", "HTZA", "Zanzibar", 3, "02:30", "06:45", "07:45", "14:00", "B737-8"],
+ ["FZ1709", "FZ1710", "LROP", "Bucharest", 2, "03:25", "06:00", "07:00", "13:35", "B737-8"],
+ ["FZ831", "FZ832", "OEJN", "Jeddah", 3, "04:10", "05:40", "06:40", "10:10", "B737-8"],
+ ["FZ301", "FZ302", "OAKB", "Kabul", 4.5, "04:25", "07:25", "08:25", "10:25", "B737-8"],
+ ["FZ1401", "FZ1402", "UZTT", "Tashkent", 5, "04:40", "08:50", "09:50", "12:00", "B737-800"],
+ ["FZ333", "FZ334", "OPKC", "Karachi", 5, "06:00", "08:55", "09:55", "10:50", "B737-8"],
+ ["FZ443", "FZ444", "VILK", "Lucknow", 5.5, "06:00", "11:05", "12:05", "14:10", "B737-800"],
+ ["FZ1115", "FZ1116", "OSDI", "Damascus", 3, "06:10", "08:05", "09:05", "13:00", "B737-800"],
+ ["FZ157", "FZ158", "OLBA", "Beirut", 2, "07:00", "08:05", "09:05", "14:10", "B737-800"],
+ ["FZ315", "FZ316", "OPST", "Sialkot", 5, "07:00", "10:55", "11:55", "13:50", "B737-8"],
+ ["FZ883", "FZ884", "OEDF", "Dammam", 3, "07:00", "07:10", "08:10", "10:20", "B737-8"],
+ ["FZ1787", "FZ1788", "EPKK", "Krakow", 1, "07:15", "09:45", "10:45", "19:15", "B737-8"],
+ ["FZ23", "FZ24", "OBBI", "Bahrain", 3, "07:20", "07:25", "08:25", "10:30", "B737-8"],
+ ["FZ1573", "FZ1574", "LIME", "Milan (Bergamo)", 1, "07:25", "10:35", "12:55", "22:05", "B737-8"],
+ ["FZ717", "FZ718", "UDYZ", "Yerevan", 4, "07:35", "10:25", "11:25", "14:15", "B737-8"],
+ ["FZ1681", "FZ1682", "LIRN", "Naples", 1, "07:50", "10:25", "11:25", "20:00", "B737-8"],
+ ["FZ709", "FZ710", "UBBB", "Baku", 4, "07:55", "10:30", "11:30", "14:05", "B737-8"],
+ ["FZ745", "FZ746", "LATI", "Tirana", 1, "08:20", "10:20", "11:20", "19:20", "B737-8"],
+ ["FZ1", "FZ2", "OTHH", "Doha", 3, "08:30", "08:25", "09:25", "11:20", "B737-8"],
+ ["FZ661", "FZ662", "HCMH", "Hargeisa", 3, "08:40", "10:45", "11:45", "15:50", "B737-8"],
+ ["FZ1229", "FZ1230", "ORMM", "Basra", 3, "08:45", "09:25", "10:25", "13:05", "B737-8"],
+ ["FZ1745", "FZ1746", "LYBE", "Belgrade", 1, "09:05", "11:15", "12:15", "20:25", "B737-8"],
+ ["FZ781", "FZ782", "LUKK", "Chisinau", 2, "09:25", "12:00", "13:00", "19:35", "B737-8"],
+ ["FZ1463", "FZ1464", "VTSG", "Krabi", 7, "01:40", "11:00", "12:00", "15:55", "B737-8"]];
+ROTFZ.forEach(R=>{CITYOF[R[2]]=R[3]});
+Object.assign(ACT,{'B737-8':{ty:['B737-8'],seats:174,cfg:[0,12,162],cc:4,regs:[]},'B737-9':{ty:['B737-9'],seats:186,cfg:[0,16,170],cc:5,regs:[]},'B737-800':{ty:['B737-800'],seats:174,cfg:[0,12,162],cc:4,regs:[]}});
+/* registrations seen on flydubai 737s (Flightradar24, airfleets, jetphotos); the 737-800 list is indicative */
+Object.assign(REGS,{'B737-8':['A6-FMA','A6-FMB','A6-FMC','A6-FMF','A6-FMH','A6-FMI','A6-FMK','A6-FML','A6-FMN','A6-FMQ','A6-FMS','A6-FMT','A6-FMX','A6-FKH','A6-FKO','A6-FKR','A6-FKS','A6-FKT','A6-FPB','A6-FPD','A6-FPE','A6-FPJ','A6-FPK','A6-MAX'],'B737-9':['A6-FNA','A6-FNB','A6-FNC'],'B737-800':['A6-FEA','A6-FEB','A6-FEC','A6-FED','A6-FEE','A6-FEF','A6-FEG','A6-FEH']});
+const PAYFZ={basic:22465,housing:0,transport:0,pd:0,fx:3.6725,other:0,fph:0};
+const CAR=()=>FZ()?{city:'Dubai',bar:'B737 · SO · DXB',ecrew:'B737 SO DXB',tag:'flydubai 737 · Dubai',role:'flydubai Boeing 737-8 / -9 / -800 · Second Officer · Dubai base · real routes and times; crew names and hotels are made up',code:'FZ',dep:'Dubai International · Terminal 2 · crew briefing',arr:'Dubai · Terminal 2',sched:'flydubai schedule from Flightradar24, Dec 2026 · registration can change on the day',rank:'SO'}
+ :{city:'Abu Dhabi',bar:'B787 · FO · AUH',ecrew:'B787 FO AUH',tag:'Etihad 787 · Abu Dhabi',role:'Etihad Boeing 787-9 · 787-10 · First Officer · Abu Dhabi base · real routes and times; crew names and hotels are made up',code:'EY',dep:'Zayed International · Terminal A · crew centre',arr:'Abu Dhabi · Terminal A',sched:'Etihad 787 schedule, Dec 2026 · registration can change on the day',rank:'FO'};
+function applyCarrier(){ROT.length=0;ROT.push(...(FZ()?ROTFZ:ROT787));TZOF0=null}
+function fzRoster(){const out=[],md=k=>Date.parse(k+'T00:00:00Z')-4*H;
+ out.push({id:uid(),type:'OFF',start:md('2026-12-01'),end:md('2026-12-08'),legs:[],note:'Before your first flydubai line flight'});
+ const t=rotTrip(rng('fz1463'),ROTFZ.find(x=>x[0]==='FZ1463'),'2026-12-08');
+ if(t){const fl=t.out.filter(isFlt);fl.forEach(f=>{f.m.tail='A6-FPK';f.m.ac='B737-8';f.m.gate='F'+(3+Math.floor(Math.random()*9))});
+  fl[0].note='Flightradar24, 7 Dec: FZ1463 on A6-FPK (737 MAX 8), STD 01:40, STA Krabi 11:00. Return FZ1464 STD 12:00, STA Dubai 15:55. '+fl[0].note;out.push(...t.out)}
+ return out}
+function toFZ(){if(!FZ()&&S.mode==='air'){S.eyBak=JSON.parse(JSON.stringify({duties:S.duties,notices:S.notices,pending:S.pending,genMonths:S.genMonths,bids:S.bids,bidRes:S.bidRes,reqs:S.reqs,offers:S.offers}))}
+ S.carrier='FZ';S.mode='air';applyCarrier();S.duties=fzRoster();S.notices=[];S.pending=[];S.genMonths=[];S.bids={};S.bidRes={};S.reqs=[];S.offers=[];S.sample=false;S.fzVer=1;selId=null;mOff=0;
+ genMonth('2026-12-01','2026-12-09');
+ note('info','Welcome to flydubai','You are now a Boeing 737 Second Officer based in Dubai (Terminal 2). Your first line flight is tonight: FZ1463 to Krabi on A6-FPK, off blocks 01:40, back 15:55. December is rostered from flydubai\'s real night and morning bank; your January roster comes out between 17 and 19 December. Practice roster: crew names and hotels are made up.',Date.now());
+ store.save()}
+function toEYback(){const b=S.eyBak;S.carrier='EY';applyCarrier();if(b){Object.assign(S,JSON.parse(JSON.stringify(b)))}else{S.duties=[];toEY()}store.save()}
+
 function rotTrip(r,R,k){const[o,rt,ap,city,tz,d,a,rd,ra,ac,nn,hn,hs]=R,n=nn||0,T=(t,z)=>Date.parse(k+'T'+t+':00Z')-z*H,md=x=>((x%D)+D)%D;
  const oo=T(d,4),on=oo+md(T(a,tz)-oo);let ro=T(rd,tz)+n*D;while(ro<on+30*M)ro+=D;const rn=ro+md(T(ra,4)-T(rd,tz));
  const t=makeAirTrip(r,[ap,city,n,hn||'',hs||'',ac],oo,null,{ac});if(!t)return null;
- const L1={dep:'OMAA',arr:ap,off:oo,on},L2={dep:ap,arr:'OMAA',off:ro,on:rn},fl=t.out.filter(isFlt);
+ const L1={dep:HOMEAP(),arr:ap,off:oo,on},L2={dep:ap,arr:HOMEAP(),off:ro,on:rn},fl=t.out.filter(isFlt);
  if(!n){const f=fl[0];f.legs=[L1,L2];f.start=oo-75*M;f.end=rn+30*M;f.m.trip=o+'/'+rt.slice(2)}
  else{fl[0].legs=[L1];fl[0].start=oo-75*M;fl[0].end=on+30*M;fl[0].m.trip=o;fl[1].legs=[L2];fl[1].start=ro-75*M;fl[1].end=rn+30*M;fl[1].m.trip=rt}
- fl.forEach(f=>{f.m.tzd=tz-4;f.m.nts=n;f.m.tail=REGS[ac]?pick(r,REGS[ac]):'Reg TBA';f.m.gate=f.legs[0].dep==='OMAA'?stand(r):'';f.note='Etihad 787 schedule, Dec 2026 · registration can change on the day'});
+ fl.forEach(f=>{f.m.tzd=tz-4;f.m.nts=n;f.m.tail=REGS[ac]?pick(r,REGS[ac]):'Reg TBA';f.m.gate=f.legs[0].dep===HOMEAP()?stand(r):'';f.note=CAR().sched});
  const mx=Math.max(...fl.map(f=>f.end-f.start));if(mx>18*H)return null;const nr=mx>(S.lim.fdpA??16)*H?2:mx>(S.lim.fdpB??13)*H?1:0;if(nr){const cr=fl[0].m.crew,rl=[...RPF].sort(()=>r()-.5).slice(0,nr);cr.splice(2,0,...rl.map(x=>({r:'RP',n:x})));fl.forEach(f=>f.note+=' · '+(nr+2)+'-pilot augmented crew')}
  t.out=t.out.filter(x=>x.type!=='LO');if(n){addLOtrip(t.out,fl[0].start,fl[1].start,city);t.out.forEach(x=>x.tid=t.tid)}
  t.report=oo-75*M;t.end=rn+30*M;t.trip=fl[0].m.trip;return t}
@@ -1415,9 +1489,9 @@ function renderEcrew(){const f=curFirst(),mk=f.slice(0,7),U=t=>new Date(t).toISO
   if(fl){bl+=block(d);sec+=d.legs.length}if(!NODUTY.includes(d.type))du+=d.end-d.start;
   const times=fl?d.legs.map((l,j)=>`${j===0?U(d.start)+' ':''}${U(l.off)}-${U(l.on)}`).join('<br>')+' '+U(d.end):isAll(d)?'':U(d.start)+'-'+U(d.end),nd=Math.round((d.end-d.start)/D);
   rows+=`<tr class="${i++%2?'alt':''}"><td${c}>${esc(fmtDay(dk(d),{day:'2-digit',month:'short'}).toUpperCase())}${d.chg?' <b style="color:#d00000">N</b>':''}</td><td${c}><b>${code}</b>${fl?`<br><a data-crw="${ci}">Crew</a>`:''}</td><td${c}>${fl?esc(route(d)):esc(d.type==='LO'?(d.note||''):'')}${fl?`<br><span style="color:#555">${esc(regOf(m))}</span>`:''}${!fl&&d.note&&d.type!=='LO'?`<br><span style="color:#555">${esc(d.note)}</span>`:''}</td><td${c} class="mono">${times}</td><td${c}>${fl?hrs(block(d)):isAll(d)&&nd>1?nd+'d':''}</td></tr>`;
-  if(fl){rows+=`<tr class="crw" id="crw${ci}" hidden><td colspan="5"><b>Crew on Flight: ${code} ${esc(route(d))}</b><table style="margin-top:3px"><tr><th style="width:52px">Pos</th><th>Name</th></tr>${(m.crew||[]).map(x=>`<tr><td>${esc({CPT:'CP',FO:'FO',RP:'FO/R',CC:'CC',CSM:'CSM'}[x.r]||x.r)}</td><td>${esc(x.n)}${x.r==='FO'&&(x.n==='You'||x.n===S.name)?' *':''}</td></tr>`).join('')}</table></td></tr>`;ci++}}
+  if(fl){rows+=`<tr class="crw" id="crw${ci}" hidden><td colspan="5"><b>Crew on Flight: ${code} ${esc(route(d))}</b><table style="margin-top:3px"><tr><th style="width:52px">Pos</th><th>Name</th></tr>${(m.crew||[]).map(x=>`<tr><td>${esc({CPT:'CP',FO:'FO',SO:'SO',RP:'FO/R',CC:'CC',CSM:'CSM'}[x.r]||x.r)}</td><td>${esc(x.n)}${x.r==='FO'&&(x.n==='You'||x.n===S.name)?' *':''}</td></tr>`).join('')}</table></td></tr>`;ci++}}
  const last=sorted().filter(d=>d.type!=='LO').at(-1),pub=fmtDay(last?dkEnd(last):today(),{day:'2-digit',month:'2-digit',year:'numeric'}),now=Date.now();
- $('ecrewW').innerHTML=`<div class="ec"><div class="hb"><span>CREW ACCESS</span><span style="font-weight:normal">${esc((S.name||'Crew member').toUpperCase())} · ${AIR()?'B787 FO AUH':'GL6000 FO DWC'}</span></div>${chg?`<div class="ack"><b>Schedule changes pending.</b> It is essential you acknowledge these changes.<div style="margin-top:4px"><button id="ackBtn">Acknowledge Changes</button></div></div>`:''}
+ $('ecrewW').innerHTML=`<div class="ec"><div class="hb"><span>CREW ACCESS</span><span style="font-weight:normal">${esc((S.name||'Crew member').toUpperCase())} · ${AIR()?CAR().ecrew:'GL6000 FO DWC'}</span></div>${chg?`<div class="ack"><b>Schedule changes pending.</b> It is essential you acknowledge these changes.<div style="margin-top:4px"><button id="ackBtn">Acknowledge Changes</button></div></div>`:''}
  <div class="pn"><div class="pt">Personal Crew Schedule · ${esc(fmtDay(f,{month:'long',year:'numeric'}))} · UTC</div><div style="padding:4px 6px;color:#14325c"><b>Crew Schedule published until ${esc(pub)}</b></div>
  <table><colgroup><col style="width:54px"><col style="width:60px"><col style="width:84px"><col><col style="width:40px"></colgroup><tr><th>Date</th><th>Duty</th><th>Route / A/C</th><th>C/I · Off-On · C/O</th><th>Blk</th></tr>${rows||'<tr><td colspan="5">No duties this month.</td></tr>'}</table></div>
  <div class="pn"><div class="pt">Flight / Duty Time Totals</div><table><tr><th></th><th>${esc(fmtDay(f,{month:'short'}))}</th><th>28 days</th><th>12 mths</th></tr><tr><td>Block</td><td>${hrs(bl)}</td><td>${hrs(totals(now,LIMS[2]))}</td><td>${hrs(totals(now,LIMS[3]))}</td></tr><tr class="alt"><td>Duty</td><td>${hrs(du)}</td><td>${hrs(totals(now,LIMS[1]))}</td><td></td></tr><tr><td>Sectors</td><td>${sec}</td><td></td><td></td></tr></table></div>
@@ -1599,7 +1673,7 @@ function genMonth(first,fromKey){
  for(let a=0;a<300&&off<tgt;a++){const len=Math.min(tgt-off,a>150?1:2+Math.floor(r()*3)),i=Math.floor(r()*keys.length),ks=keys.slice(i,i+len);if(ks.length<len||!ks.every(free))continue;
   ks.forEach(k=>busy.add(k));added.push(tag({id:uid(),type:'OFF',start:mid(ks[0]),end:mid(ks[0])+len*D,legs:[]}));off+=len}
  let sb=0;for(const k of keys.filter(free).sort(()=>r()-.5)){if(sb>=Math.round((A.sb??(AIR()?6:7))*keys.length/dim))break;const asb=r()<.3;busy.add(k);
-  added.push(tag({id:uid(),type:asb?'ASB':'HSB',start:at(k,asb?5:4),end:at(k,asb?15:16),legs:[],note:asb?(AIR()?'AUH crew centre':'DWC crew room'):''}));sb++}
+  added.push(tag({id:uid(),type:asb?'ASB':'HSB',start:at(k,asb?5:4),end:at(k,asb?15:16),legs:[],note:asb?(AIR()?(S.carrier==='FZ'?'DXB Terminal 2 crew room':'AUH crew centre'):'DWC crew room'):''}));sb++}
  S.duties.push(...added);if(!(S.genMonths??=[]).includes(mk))S.genMonths.push(mk);
  const name=new Date(first+'T00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}),now=Date.now();
  const firstTrip=added.filter(isFlt).sort((a,b)=>a.start-b.start)[0];
@@ -1680,7 +1754,7 @@ function decideReq(q,r,now){const days=[];for(let k=q.from;k<=q.to;k=addDays(k,1
   if(r()>(q.kind==='off'?.6:.3))return deny(q.kind==='off'?'standby cover on those days is at minimum.':'leave inside a published roster needs at least 4 weeks notice.');
   days.forEach(k=>{S.duties=S.duties.filter(d=>!(dk(d)===k&&['HSB','ASB','GND','OFC','OFF'].includes(d.type)));const m0=Date.parse(k+'T00:00:00Z')-4*H;S.duties.push({id:uid(),type:q.kind==='off'?'OFF':'AL',start:m0,end:m0+D,legs:[],note:'Requested '+(q.kind==='off'?'day off':'leave')+' · approved',chg:true})});
   return ok('your roster has been updated.')}
- const f=S.duties.filter(d=>isFlt(d)&&d.legs?.[0]?.dep===HOMEAP()&&dk(d)===q.from)[0];if(!f)return deny('there is no trip departing Abu Dhabi on that date.');if(f.start<now+12*H)return deny('the trip is less than 12 hours away.');
+ const f=S.duties.filter(d=>isFlt(d)&&d.legs?.[0]?.dep===HOMEAP()&&dk(d)===q.from)[0];if(!f)return deny('there is no trip departing '+CAR().city+' on that date.');if(f.start<now+12*H)return deny('the trip is less than 12 hours away.');
  if(q.kind==='drop'){if(r()>.35)return deny('no cover is available for that trip.');const own=tripDuties(f.tid),k=dk(f);S.duties=S.duties.filter(x=>!own.includes(x));const m0=Date.parse(k+'T00:00:00Z')-4*H;S.duties.push({id:uid(),type:'HSB',start:m0+4*H,end:m0+16*H,legs:[],note:'Replaces dropped '+(f.m?.trip||'trip'),chg:true});return ok(`${f.m?.trip||'the trip'} has been removed and replaced with home standby.`)}
  if(r()>.5)return deny('no suitable trip to swap with on that date.');const res=airSwap(f.tid,r);return res?ok(res.body,res.id):deny('no legal trip to swap with on that date.')}
 function opsTick(now){let ch=false;for(const q of (S.pending||[]))if(!q.done&&q.t<=now&&q.ev){q.done=true;ch=true;const r=rng((q.id||q.tid||'o')+q.t);
@@ -1791,8 +1865,8 @@ function renderCrew(){
  for(const d of sorted())if(isFlt(d)&&d.end>now&&d.start<lim)for(const c of d.m?.crew||[]){if(!c.n||c.n==='You'||c.n===S.name)continue;(mates[c.n]??={r:c.r,trips:[]}).trips.push(d)}
  const e=Object.entries(mates);
  $('crewMates').innerHTML=e.length?e.map(([n,v])=>`<button class="card" data-id="${esc(v.trips[0].id)}"><span class="bar" style="background:var(--flInk)"></span><span><b>${esc(n)}</b><span class="note">${esc(ROLES[v.r]||'')} · ${v.trips.length} flight${v.trips.length>1?'s':''} · next ${esc(fmtDay(dk(v.trips[0]),{day:'numeric',month:'short'}))} ${esc(route(v.trips[0]))}</span></span><span class="note">›</span></button>`).join(''):'<p class="note">No crew on upcoming flights yet.</p>'}
-function renderMe(){$('myName').value=S.name||'';$('tzL').setAttribute('aria-pressed',!!S.tz);$('tzU').setAttribute('aria-pressed',!S.tz);$('modeJ').setAttribute('aria-pressed',!AIR());$('modeA').setAttribute('aria-pressed',AIR());$('roleNote').textContent=AIR()?'Etihad Boeing 787-9 · 787-10 · First Officer · Abu Dhabi base · real routes and times; crew names and hotels are made up':'Global 6000 · First Officer · Dubai base'}
-function render(){MAXP=AIR()?4:3;MAXC=AIR()?16:2;SEATS=AIR()?290:13;$('crewMax').textContent=AIR()?'max 4 pilots, 16 cabin crew':'max 3 pilots, 2 cabin crew';scheduleNative();armNext();renderInbox();renderAuto();renderPay();renderCal();renderTrip();renderLimits();renderCrew();renderMe();renderReqs();if(location.hash==='#stats')renderStats()}
+function renderMe(){$('myName').value=S.name||'';$('tzL').setAttribute('aria-pressed',!!S.tz);$('tzU').setAttribute('aria-pressed',!S.tz);$('modeJ').setAttribute('aria-pressed',!AIR());$('modeA').setAttribute('aria-pressed',AIR());$('carFZ').setAttribute('aria-pressed',S.carrier==='FZ');$('carEY').setAttribute('aria-pressed',S.carrier!=='FZ');$('roleNote').textContent=AIR()?CAR().role:'Global 6000 · First Officer · Dubai base'}
+function render(){const fz=S.carrier==='FZ';MAXP=AIR()?(fz?3:4):3;MAXC=AIR()?(fz?6:16):2;SEATS=AIR()?(fz?186:290):13;$('crewMax').textContent=AIR()?(fz?'max 3 pilots, 6 cabin crew':'max 4 pilots, 16 cabin crew'):'max 3 pilots, 2 cabin crew';scheduleNative();armNext();renderInbox();renderAuto();renderPay();renderCal();renderTrip();renderLimits();renderCrew();renderMe();renderReqs();if(location.hash==='#stats')renderStats()}
 
 /* routing */
 const VIEWS=['calendar','trip','limits','pay','import','crew','me','inbox','stats'];
@@ -1815,10 +1889,10 @@ let sx=null;$('weeks').addEventListener('touchstart',e=>{sx=e.touches[0].clientX
 $('weeks').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>70){mOff+=dx<0?1:-1;renderCal();renderPay()}});
 $('mPrev').onclick=()=>{mOff--;renderCal();renderPay()};$('mNext').onclick=()=>{mOff++;renderCal();renderPay()};
 document.addEventListener('click',e=>{if(e.target.closest('#sumPay')){renderPay();location.hash='pay'}});
-$('payEdit').addEventListener('change',e=>{const k=e.target.dataset.p;if(k){(AIR()?(S.payA??={}):(S.pay??={}))[k]=+e.target.value||0;store.save();renderPay();renderCal()}});
+$('payEdit').addEventListener('change',e=>{const k=e.target.dataset.p;if(k){(AIR()?(S.carrier==='FZ'?(S.payF??={}):(S.payA??={})):(S.pay??={}))[k]=+e.target.value||0;store.save();renderPay();renderCal()}});
 $('mTitle').onclick=()=>{mOff=0;renderCal();renderPay()};
 $('tzU').onclick=()=>{S.tz=0;store.save();render()};$('tzL').onclick=()=>{S.tz=1;store.save();render()};
-$('modeJ').onclick=()=>swapMode('jet');$('modeA').onclick=()=>swapMode('air');
+$('modeJ').onclick=()=>swapMode('jet');$('carFZ').onclick=()=>{if(S.carrier==='FZ')return;snap();toFZ();render();location.hash='calendar';toast('Switched to flydubai 737 Second Officer')};$('carEY').onclick=()=>{if(S.carrier!=='FZ')return;snap();toEYback();render();location.hash='calendar';toast('Switched to Etihad 787 First Officer')};$('modeA').onclick=()=>swapMode('air');
 $('limEdit').addEventListener('change',e=>{const k=e.target.dataset.k;if(k){S.lim[k]=+e.target.value||0;store.save();renderLimits();renderTrip()}});
 function loadSample(){snap();S.duties=AIR()?airSample():sampleRoster();S.sample=true;S.ver=VER;$('oldBar').hidden=true;mOff=0;store.save();render();location.hash='calendar';toast('New sample roster loaded')}
 $('loadNew').onclick=loadSample;$('resetSample').onclick=loadSample;
@@ -1945,6 +2019,7 @@ $('cpApply').onclick=()=>{const t=$('cpIn').value.trim();let o;try{o=JSON.parse(
   if(op.note)note(op.op==='swap'?'change':op.op==='month'?'roster':'request',String(op.note.title||'Crew Portal update').slice(0,120),String(op.note.body||'').slice(0,400),Date.now(),null)}
  S.duties.sort((a,b)=>a.start-b.start);$('cpIn').value='';if(!n){$('cpMsg').textContent='Already applied.';return}$('cpMsg').textContent='';commit(n+' update'+(n>1?'s':'')+' from Crew Portal applied');location.hash='calendar'};
 $('bkFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;doRestore(await f.text());e.target.value=''};
+if(window.AndroidBridge?.schedule){$('nativeW').hidden=false;$('nativeMsg').textContent='Phone alarms are connected in this app.';$('nativeBtn').onclick=()=>{S.testAlarmAt=Date.now()+120000;store.save();scheduleNative();$('nativeMsg').textContent='Test alarm set for '+hm(S.testAlarmAt)+'. Close the app completely now (swipe it away from recent apps) and wait.'}}
 (async()=>{try{const dt=await claude.use('desktop');if(dt&&await dt.install?.state?.()==='available'){$('installW').hidden=false;$('installBtn').onclick=()=>dt.install.request().catch(()=>{})}}catch(e){}})();
 
 /* boot: Den's December roster is built in, so a fresh install or file preview shows the real roster */
@@ -1952,7 +2027,7 @@ const MYROSTER=[{"id":"bj5hofz0","type":"OFF","start":1795032000000,"end":179529
 const myRoster=()=>JSON.parse(JSON.stringify(MYROSTER));
 S.mode='air';S.duties=[];S.sample=false;S.name='Dennis Leputhing';S.clientInit=1;S.autoInit=1;S.simSince=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z');go();render();
 store.load().then(v=>{if(v){const old=(v.ver||0)<VER&&v.duties.length>0;S={...S,...v,sample:false,ver:VER};if(!S.duties.length){if(S.mode==='air'){S.duties=airSample();S.sample=true}else{S.duties=myRoster();S.sample=false;S.name=S.name||'Den'}}$('oldBar').hidden=!old}
- if(!S.simSince)S.simSince=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z');if((S.eyVer||0)<1)toEY();if((S.eyVer||0)<15){toEY();S.eyVer=15;store.save()}if(S.mode!=='air'&&S.other){['duties','notices','pending','genMonths','sample'].forEach(k=>S[k]=S.other[k]);S.mode='air'}if(S.other){delete S.other;store.save()}initAuto();initClient();setTimeout(checkCallouts,1500);setTimeout(checkLive,2500);
+ if(!S.simSince)S.simSince=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z');applyCarrier();if(S.carrier!=='FZ'){if((S.eyVer||0)<1)toEY();if((S.eyVer||0)<15){toEY();S.eyVer=15;store.save()}}if((S.fzVer||0)<1)toFZ();if(S.mode!=='air'&&S.other){['duties','notices','pending','genMonths','sample'].forEach(k=>S[k]=S.other[k]);S.mode='air'}if(S.other){delete S.other;store.save()}initAuto();initClient();setTimeout(checkCallouts,1500);setTimeout(checkLive,2500);
  $('storeNote').textContent=ref?'Saved to your Claude account, so it syncs across your devices.':(typeof claude==='undefined'?'Saved on this phone. Copy a backup now and then to keep it safe.':'Saved on this device only. Copy a backup to keep it safe.');render()});
 }
 </script>
