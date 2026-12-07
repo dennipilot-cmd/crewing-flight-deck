@@ -1402,16 +1402,16 @@ const CAR=()=>FZ()?{city:'Dubai',bar:'B737 · FO · DXB',ecrew:'B737 FO DXB',tag
  :{city:'Abu Dhabi',bar:'B787 · FO · AUH',ecrew:'B787 FO AUH',tag:'Etihad 787 · Abu Dhabi',role:'Etihad Boeing 787-9 · 787-10 · First Officer · Abu Dhabi base · real routes and times; crew names and hotels are made up',code:'EY',dep:'Zayed International · Terminal A · crew centre',arr:'Abu Dhabi · Terminal A',sched:'Etihad 787 schedule, Dec 2026 · registration can change on the day',rank:'FO'};
 function applyCarrier(){ROT.length=0;ROT.push(...(FZ()?ROTFZ:ROT787));TZOF0=null}
 function fzRoster(){const out=[],md=k=>Date.parse(k+'T00:00:00Z')-4*H;
- out.push({id:uid(),type:'OFF',start:md('2026-12-01'),end:md('2026-12-08'),legs:[],note:'Before your first flydubai line flight'});
- const PLAN=[['FZ1463','2026-12-08'],['FZ1115','2026-12-12'],['FZ1025','2026-12-14'],['FZ1573','2026-12-18'],['FZ1401','2026-12-23'],['FZ777','2026-12-24'],['FZ997','2026-12-28'],['FZ709','2026-12-31']];
- PLAN.forEach(([c,k])=>{const R=ROTFZ.find(x=>x[0]===c);const t=R&&rotTrip(rng('fzp'+c),R,k);if(!t)return;const fl=t.out.filter(isFlt);
+ const PLAN=[['FZ1463','2026-12-08'],['FZ1','2026-12-11'],['FZ1115','2026-12-12'],['FZ49','2026-12-13'],['FZ1025','2026-12-15'],['FZ709','2026-12-18'],['FZ1401','2026-12-19'],['FZ1573','2026-12-20'],['FZ883','2026-12-24'],['FZ1259','2026-12-25'],['FZ997','2026-12-28']];
+ PLAN.forEach(([c,k])=>{const R=ROTFZ.find(x=>x[0]===c);const t=R&&rotTrip(rng('fzq'+c),R,k);if(!t)return;const fl=t.out.filter(isFlt);
   if(c==='FZ1463'){fl.forEach((f,i)=>{f.m.tail=i?'Reg TBA':'A6-FPK'});fl[0].note='Flightradar24, 7 Dec: FZ1463 on A6-FPK (737 MAX 8), STD 01:40, STA Krabi 11:00 local. Crew night-stop in Krabi; back on FZ1464 9 Dec, STD 12:00, STA Dubai 15:55. '+fl[0].note}
   out.push(...t.out)});
- const have=new Set(out.filter(x=>x.type!=='OFF').flatMap(x=>{const r=[];for(let k=keyL(x.start);k<=keyL(x.end-1);k=addDays(k,1))r.push(k);return r}));
- for(let k='2026-12-10';k<='2026-12-31';k=addDays(k,1))if(!have.has(k))out.push({id:uid(),type:'OFF',start:md(k),end:md(addDays(k,1)),legs:[],note:''});
+ out.push({id:uid(),type:'HSB',start:md('2026-12-22')+5*H,end:md('2026-12-22')+17*H,legs:[],note:'Home standby 05:00-17:00 · be ready to report at DXB T2 within 90 minutes'});
+ const have=new Set(out.flatMap(x=>{const r=[];for(let k=keyL(x.start);k<=keyL(x.end-1);k=addDays(k,1))r.push(k);return r}));
+ for(let k='2026-12-08';k<='2026-12-31';k=addDays(k,1))if(!have.has(k))out.push({id:uid(),type:'OFF',start:md(k),end:md(addDays(k,1)),legs:[],note:''});
  return out}
 function toFZ(){
- S.carrier='FZ';S.mode='air';applyCarrier();S.duties=fzRoster();S.notices=[];S.pending=[];S.genMonths=[];S.bids={};S.bidRes={};S.reqs=[];S.offers=[];S.sample=false;S.fzVer=6;selId=null;mOff=0;S.genMonths=['2026-12'];
+ S.carrier='FZ';S.mode='air';applyCarrier();S.duties=fzRoster();S.notices=[];S.pending=[];S.genMonths=[];S.bids={};S.bidRes={};S.reqs=[];S.offers=[];S.sample=false;S.fzVer=7;selId=null;mOff=0;S.genMonths=['2026-12'];
  note('info','Welcome to flydubai','You are now a Boeing 737 First Officer based in Dubai (Terminal 2). Your first line flight is tonight: FZ1463 to Krabi on A6-FPK, off blocks 01:40, with a night-stop in Krabi and back on FZ1464 on 9 December at 15:55. December mixes the 737 MAX 8, MAX 9 and 737-800, with proper rest between trips; your January roster comes out between 17 and 19 December. Practice roster: crew names and hotels are made up.',Date.now());
  store.save()}
 function toEYback(){const b=S.eyBak;S.carrier='EY';applyCarrier();if(b){Object.assign(S,JSON.parse(JSON.stringify(b)))}else{S.duties=[];toEY()}store.save()}
@@ -2039,7 +2039,7 @@ const MYROSTER=[{"id":"bj5hofz0","type":"OFF","start":1795032000000,"end":179529
 const myRoster=()=>JSON.parse(JSON.stringify(MYROSTER));
 S.mode='air';S.carrier='FZ';applyCarrier();S.duties=[];S.sample=false;S.name='Dennis Leputhing';S.clientInit=1;S.autoInit=1;S.simSince=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z');go();render();
 store.load().then(v=>{if(v){const old=(v.ver||0)<VER&&v.duties.length>0;S={...S,...v,sample:false,ver:VER};if(!S.duties.length){if(S.mode==='air'){S.duties=airSample();S.sample=true}else{S.duties=myRoster();S.sample=false;S.name=S.name||'Den'}}$('oldBar').hidden=!old}
- if(!S.simSince)S.simSince=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z');if(S.carrier!=='FZ'||(S.fzVer||0)<6)toFZ(),delete S.payF;delete S.eyBak;applyCarrier();if(S.mode!=='air'&&S.other){['duties','notices','pending','genMonths','sample'].forEach(k=>S[k]=S.other[k]);S.mode='air'}if(S.other){delete S.other;store.save()}initAuto();initClient();setTimeout(checkCallouts,1500);setTimeout(checkLive,2500);
+ if(!S.simSince)S.simSince=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z');if(S.carrier!=='FZ'||(S.fzVer||0)<7)toFZ(),delete S.payF;delete S.eyBak;applyCarrier();if(S.mode!=='air'&&S.other){['duties','notices','pending','genMonths','sample'].forEach(k=>S[k]=S.other[k]);S.mode='air'}if(S.other){delete S.other;store.save()}initAuto();initClient();setTimeout(checkCallouts,1500);setTimeout(checkLive,2500);
  $('storeNote').textContent=ref?'Saved to your Claude account, so it syncs across your devices.':(typeof claude==='undefined'?'Saved on this phone. Copy a backup now and then to keep it safe.':'Saved on this device only. Copy a backup to keep it safe.');render()});
 }
 </script>
