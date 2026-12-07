@@ -1384,32 +1384,34 @@ const ROTNB=ROT;ROT.length=0;ROT.push(...ROT787);
 const FZ=()=>S.carrier==='FZ';
 Object.assign(LL,{OMDB:[25.253,55.364],LTFJ:[40.898,29.309],UTAA:[37.987,58.361],OEMA:[24.553,39.705],UAAA:[43.352,77.04],UCFM:[43.061,74.478],VAAH:[23.077,72.635],OOMS:[23.593,58.284],VTBD:[13.913,100.607],UTDD:[38.543,68.825],OEGS:[26.303,43.774],URML:[42.817,47.652],URMM:[44.225,43.082],USSS:[56.743,60.803],UGTB:[41.669,44.955],VGHS:[23.843,90.398],HAAB:[8.978,38.799],UUWW:[55.591,37.261],VNKT:[27.697,85.359],VGEG:[22.25,91.813],VOCL:[11.137,75.955],VTSG:[8.099,98.986],VRMM:[4.192,73.529],VCBI:[7.181,79.884],HTZA:[-6.222,39.225],LROP:[44.572,26.102],OEJN:[21.68,39.157],OAKB:[34.566,69.212],UZTT:[41.258,69.281],OPKC:[24.907,67.161],VILK:[26.761,80.889],OSDI:[33.411,36.516],OLBA:[33.821,35.488],OPST:[32.536,74.364],OEDF:[26.471,49.798],OBBI:[26.271,50.634],EPKK:[50.078,19.785],LIME:[45.674,9.704],UDYZ:[40.147,44.396],LIRN:[40.886,14.291],UBBB:[40.468,50.047],LATI:[41.415,19.721],OTHH:[25.273,51.608],HCMH:[9.518,44.089],ORMM:[30.549,47.662],LYBE:[44.818,20.309],LUKK:[46.928,28.931]});
 Object.assign(IATA,{OMDB:'DXB',LTFJ:'SAW',UTAA:'ASB',UAAA:'ALA',UCFM:'FRU',VAAH:'AMD',VTBD:'DMK',UTDD:'DYU',OEGS:'ELQ',URML:'MCX',URMM:'MRV',USSS:'SVX',UGTB:'TBS',VGHS:'DAC',HAAB:'ADD',UUWW:'VKO',VNKT:'KTM',VGEG:'CGP',VOCL:'CCJ',VTSG:'KBV',VRMM:'MLE',VCBI:'CMB',HTZA:'ZNZ',LROP:'OTP',OEJN:'JED',OAKB:'KBL',UZTT:'TAS',OPKC:'KHI',VILK:'LKO',OSDI:'DAM',OLBA:'BEY',OPST:'SKT',OEDF:'DMM',OBBI:'BAH',EPKK:'KRK',LIME:'BGY',UDYZ:'EVN',LIRN:'NAP',UBBB:'GYD',LATI:'TIA',OTHH:'DOH',HCMH:'HGA',ORMM:'BSR',LYBE:'BEG',LUKK:'RMO'});
-/* flydubai turnarounds from DXB. Departure times are from the Flightradar24 board for 7-8 Dec 2026; return times marked FR24 are real,
-   the rest are estimated from distance with a 60 min turnaround. [out, back, icao, city, dest UTC offset, DXB dep, dest arr, dest dep, DXB arr, type] */
-const ROTFZ=[["FZ753", "FZ754", "LTFJ", "Istanbul (Sabiha)", 3, "21:55", "01:00", "03:30", "08:35", "B737-8"],
+/* flydubai rotations from DXB. Departure times are from the Flightradar24 board for 7-8 Dec 2026; some return times are real, the rest estimated
+   from distance with a 60 min turnaround. Crew layovers are not published: a rotation is a crew night-stop (nights=1, back on the next day's return)
+   when the turnaround would exceed the 2-pilot max FDP for its report time (EASA/GCAA-style table: 11 h for 17:00-04:59 reports, 13 h for 06:00-13:29).
+   [out, back, icao, city, dest UTC offset, DXB dep, dest arr, dest dep, DXB arr, type, nights, crew hotel, stars] */
+const ROTFZ=[["FZ753", "FZ754", "LTFJ", "Istanbul (Sabiha)", 3, "21:55", "01:00", "03:30", "08:35", "B737-8", 1, "Ramada Plaza by Wyndham Istanbul Asia Airport", 4],
  ["FZ731", "FZ732", "UTAA", "Ashgabat", 5, "22:05", "01:20", "02:20", "03:35", "B737-8"],
  ["FZ827", "FZ828", "OEMA", "Madinah", 3, "22:10", "23:35", "01:20", "04:45", "B737-8"],
  ["FZ1239", "FZ1240", "UAAA", "Almaty", 5, "22:20", "03:15", "04:15", "07:10", "B737-8"],
  ["FZ1689", "FZ1690", "UCFM", "Bishkek", 6, "22:25", "04:05", "05:05", "06:45", "B737-8"],
  ["FZ437", "FZ438", "VAAH", "Ahmedabad", 5.5, "22:35", "02:40", "04:20", "05:25", "B737-8"],
  ["FZ49", "FZ50", "OOMS", "Muscat", 4, "22:40", "23:35", "00:35", "01:30", "B737-800"],
- ["FZ1345", "FZ1346", "VTBD", "Bangkok (Don Mueang)", 7, "22:45", "08:10", "09:10", "12:35", "B737-8"],
+ ["FZ1345", "FZ1346", "VTBD", "Bangkok (Don Mueang)", 7, "22:45", "08:10", "09:10", "12:35", "B737-8", 1, "Amari Don Muang Airport Bangkok", 4],
  ["FZ777", "FZ778", "UTDD", "Dushanbe", 5, "22:50", "02:40", "03:40", "05:30", "B737-800"],
  ["FZ871", "FZ872", "OEGS", "Qassim", 3, "23:00", "23:55", "02:00", "04:55", "B737-8"],
  ["FZ993", "FZ994", "URML", "Makhachkala", 3, "23:10", "01:10", "02:10", "06:10", "B737-8"],
  ["FZ977", "FZ978", "URMM", "Mineralnye Vody", 3, "23:15", "01:35", "02:35", "06:55", "B737-8"],
- ["FZ997", "FZ998", "USSS", "Yekaterinburg", 5, "23:55", "05:40", "06:40", "10:25", "B737-8"],
+ ["FZ997", "FZ998", "USSS", "Yekaterinburg", 5, "23:55", "05:40", "06:40", "10:25", "B737-8", 1, "Novotel Yekaterinburg Centre", 4],
  ["FZ713", "FZ714", "UGTB", "Tbilisi", 4, "00:15", "03:15", "05:20", "08:20", "B737-8"],
- ["FZ501", "FZ502", "VGHS", "Dhaka", 6, "00:20", "07:05", "08:05", "10:50", "B737-8"],
+ ["FZ501", "FZ502", "VGHS", "Dhaka", 6, "00:20", "07:05", "08:05", "10:50", "B737-8", 1, "Pan Pacific Sonargaon Dhaka", 5],
  ["FZ641", "FZ642", "HAAB", "Addis Ababa", 3, "00:30", "03:00", "04:00", "08:30", "B737-8"],
- ["FZ969", "FZ970", "UUWW", "Moscow (Vnukovo)", 3, "00:35", "04:35", "05:35", "11:35", "B737-8"],
+ ["FZ969", "FZ970", "UUWW", "Moscow (Vnukovo)", 3, "00:35", "04:35", "05:35", "11:35", "B737-8", 1, "Novotel Moscow City", 4],
  ["FZ8399", "FZ8400", "VNKT", "Kathmandu", 5.75, "00:50", "06:40", "07:40", "10:00", "B737-8"],
- ["FZ563", "FZ564", "VGEG", "Chattogram", 6, "01:20", "08:20", "09:20", "12:20", "B737-8"],
+ ["FZ563", "FZ564", "VGEG", "Chattogram", 6, "01:20", "08:20", "09:20", "12:20", "B737-8", 1, "Radisson Blu Chattogram Bay View", 5],
  ["FZ429", "FZ430", "VOCL", "Kozhikode", 5.5, "01:30", "06:45", "07:45", "10:00", "B737-8"],
- ["FZ1025", "FZ1026", "VRMM", "Mal\u00e9", 5, "02:00", "07:10", "08:10", "11:20", "B737-8"],
- ["FZ579", "FZ580", "VCBI", "Colombo", 5.5, "02:15", "08:15", "09:15", "12:15", "B737-8"],
- ["FZ1259", "FZ1260", "HTZA", "Zanzibar", 3, "02:30", "06:45", "07:45", "14:00", "B737-8"],
- ["FZ1709", "FZ1710", "LROP", "Bucharest", 2, "03:25", "06:00", "07:00", "13:35", "B737-8"],
+ ["FZ1025", "FZ1026", "VRMM", "Mal\u00e9", 5, "02:00", "07:10", "08:10", "11:20", "B737-8", 1, "Hulhule Island Hotel", 4],
+ ["FZ579", "FZ580", "VCBI", "Colombo", 5.5, "02:15", "08:15", "09:15", "12:15", "B737-8", 1, "Cinnamon Grand Colombo", 5],
+ ["FZ1259", "FZ1260", "HTZA", "Zanzibar", 3, "02:30", "06:45", "07:45", "14:00", "B737-8", 1, "Golden Tulip Zanzibar Resort", 4],
+ ["FZ1709", "FZ1710", "LROP", "Bucharest", 2, "03:25", "06:00", "07:00", "13:35", "B737-8", 1, "Radisson Blu Hotel Bucharest", 5],
  ["FZ831", "FZ832", "OEJN", "Jeddah", 3, "04:10", "05:40", "06:40", "10:10", "B737-8"],
  ["FZ301", "FZ302", "OAKB", "Kabul", 4.5, "04:25", "07:25", "08:25", "10:25", "B737-8"],
  ["FZ1401", "FZ1402", "UZTT", "Tashkent", 5, "04:40", "08:50", "09:50", "12:00", "B737-800"],
@@ -1419,19 +1421,19 @@ const ROTFZ=[["FZ753", "FZ754", "LTFJ", "Istanbul (Sabiha)", 3, "21:55", "01:00"
  ["FZ157", "FZ158", "OLBA", "Beirut", 2, "07:00", "08:05", "09:05", "14:10", "B737-800"],
  ["FZ315", "FZ316", "OPST", "Sialkot", 5, "07:00", "10:55", "11:55", "13:50", "B737-8"],
  ["FZ883", "FZ884", "OEDF", "Dammam", 3, "07:00", "07:10", "08:10", "10:20", "B737-8"],
- ["FZ1787", "FZ1788", "EPKK", "Krakow", 1, "07:15", "09:45", "10:45", "19:15", "B737-8"],
+ ["FZ1787", "FZ1788", "EPKK", "Krakow", 1, "07:15", "09:45", "10:45", "19:15", "B737-8", 1, "Hilton Garden Inn Krakow Airport", 4],
  ["FZ23", "FZ24", "OBBI", "Bahrain", 3, "07:20", "07:25", "08:25", "10:30", "B737-8"],
- ["FZ1573", "FZ1574", "LIME", "Milan (Bergamo)", 1, "07:25", "10:35", "12:55", "22:05", "B737-8"],
+ ["FZ1573", "FZ1574", "LIME", "Milan (Bergamo)", 1, "07:25", "10:35", "12:55", "22:05", "B737-8", 1, "NH Orio al Serio", 4],
  ["FZ717", "FZ718", "UDYZ", "Yerevan", 4, "07:35", "10:25", "11:25", "14:15", "B737-8"],
- ["FZ1681", "FZ1682", "LIRN", "Naples", 1, "07:50", "10:25", "11:25", "20:00", "B737-8"],
+ ["FZ1681", "FZ1682", "LIRN", "Naples", 1, "07:50", "10:25", "11:25", "20:00", "B737-8", 1, "Hotel Naples", 4],
  ["FZ709", "FZ710", "UBBB", "Baku", 4, "07:55", "10:30", "11:30", "14:05", "B737-8"],
  ["FZ745", "FZ746", "LATI", "Tirana", 1, "08:20", "10:20", "11:20", "19:20", "B737-8"],
  ["FZ1", "FZ2", "OTHH", "Doha", 3, "08:30", "08:25", "09:25", "11:20", "B737-8"],
  ["FZ661", "FZ662", "HCMH", "Hargeisa", 3, "08:40", "10:45", "11:45", "15:50", "B737-8"],
  ["FZ1229", "FZ1230", "ORMM", "Basra", 3, "08:45", "09:25", "10:25", "13:05", "B737-8"],
- ["FZ1745", "FZ1746", "LYBE", "Belgrade", 1, "09:05", "11:15", "12:15", "20:25", "B737-8"],
+ ["FZ1745", "FZ1746", "LYBE", "Belgrade", 1, "09:05", "11:15", "12:15", "20:25", "B737-8", 1, "Hyatt Regency Belgrade", 5],
  ["FZ781", "FZ782", "LUKK", "Chisinau", 2, "09:25", "12:00", "13:00", "19:35", "B737-8"],
- ["FZ1463", "FZ1464", "VTSG", "Krabi", 7, "01:40", "11:00", "12:00", "15:55", "B737-8"]];
+ ["FZ1463", "FZ1464", "VTSG", "Krabi", 7, "01:40", "11:00", "12:00", "15:55", "B737-8", 1, "Dusit Thani Krabi Beach Resort", 5]];
 ROTFZ.forEach(R=>{CITYOF[R[2]]=R[3]});
 Object.assign(ACT,{'B737-8':{ty:['B737-8'],seats:174,cfg:[0,12,162],cc:4,regs:[]},'B737-9':{ty:['B737-9'],seats:186,cfg:[0,16,170],cc:5,regs:[]},'B737-800':{ty:['B737-800'],seats:174,cfg:[0,12,162],cc:4,regs:[]}});
 /* registrations seen on flydubai 737s (Flightradar24, airfleets, jetphotos); the 737-800 list is indicative */
@@ -1443,13 +1445,13 @@ function applyCarrier(){ROT.length=0;ROT.push(...(FZ()?ROTFZ:ROT787));TZOF0=null
 function fzRoster(){const out=[],md=k=>Date.parse(k+'T00:00:00Z')-4*H;
  out.push({id:uid(),type:'OFF',start:md('2026-12-01'),end:md('2026-12-08'),legs:[],note:'Before your first flydubai line flight'});
  const t=rotTrip(rng('fz1463'),ROTFZ.find(x=>x[0]==='FZ1463'),'2026-12-08');
- if(t){const fl=t.out.filter(isFlt);fl.forEach(f=>{f.m.tail='A6-FPK';f.m.ac='B737-8';f.m.gate='F'+(3+Math.floor(Math.random()*9))});
-  fl[0].note='Flightradar24, 7 Dec: FZ1463 on A6-FPK (737 MAX 8), STD 01:40, STA Krabi 11:00. Return FZ1464 STD 12:00, STA Dubai 15:55. '+fl[0].note;out.push(...t.out)}
+ if(t){const fl=t.out.filter(isFlt);fl.forEach((f,i)=>{f.m.tail=i?'Reg TBA':'A6-FPK';f.m.ac='B737-8';f.m.gate='F'+(3+Math.floor(Math.random()*9))});
+  fl[0].note='Flightradar24, 7 Dec: FZ1463 on A6-FPK (737 MAX 8), STD 01:40, STA Krabi 11:00 local. Crew night-stop in Krabi; back on FZ1464 9 Dec, STD 12:00, STA Dubai 15:55. '+fl[0].note;out.push(...t.out)}
  return out}
 function toFZ(){
- S.carrier='FZ';S.mode='air';applyCarrier();S.duties=fzRoster();S.notices=[];S.pending=[];S.genMonths=[];S.bids={};S.bidRes={};S.reqs=[];S.offers=[];S.sample=false;S.fzVer=1;selId=null;mOff=0;
+ S.carrier='FZ';S.mode='air';applyCarrier();S.duties=fzRoster();S.notices=[];S.pending=[];S.genMonths=[];S.bids={};S.bidRes={};S.reqs=[];S.offers=[];S.sample=false;S.fzVer=2;selId=null;mOff=0;
  genMonth('2026-12-01','2026-12-09');
- note('info','Welcome to flydubai','You are now a Boeing 737 Second Officer based in Dubai (Terminal 2). Your first line flight is tonight: FZ1463 to Krabi on A6-FPK, off blocks 01:40, back 15:55. December is rostered from flydubai\'s real night and morning bank; your January roster comes out between 17 and 19 December. Practice roster: crew names and hotels are made up.',Date.now());
+ note('info','Welcome to flydubai','You are now a Boeing 737 Second Officer based in Dubai (Terminal 2). Your first line flight is tonight: FZ1463 to Krabi on A6-FPK, off blocks 01:40, with a night-stop in Krabi and back on FZ1464 on 9 December at 15:55. December is rostered from flydubai\'s real night and morning bank; your January roster comes out between 17 and 19 December. Practice roster: crew names and hotels are made up.',Date.now());
  store.save()}
 function toEYback(){const b=S.eyBak;S.carrier='EY';applyCarrier();if(b){Object.assign(S,JSON.parse(JSON.stringify(b)))}else{S.duties=[];toEY()}store.save()}
 
@@ -2076,7 +2078,7 @@ const MYROSTER=[{"id":"bj5hofz0","type":"OFF","start":1795032000000,"end":179529
 const myRoster=()=>JSON.parse(JSON.stringify(MYROSTER));
 S.mode='air';S.carrier='FZ';applyCarrier();S.duties=[];S.sample=false;S.name='Dennis Leputhing';S.clientInit=1;S.autoInit=1;S.simSince=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z');go();render();
 store.load().then(v=>{if(v){const old=(v.ver||0)<VER&&v.duties.length>0;S={...S,...v,sample:false,ver:VER};if(!S.duties.length){if(S.mode==='air'){S.duties=airSample();S.sample=true}else{S.duties=myRoster();S.sample=false;S.name=S.name||'Den'}}$('oldBar').hidden=!old}
- if(!S.simSince)S.simSince=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z');if(S.carrier!=='FZ'||(S.fzVer||0)<1)toFZ();delete S.eyBak;applyCarrier();if(S.mode!=='air'&&S.other){['duties','notices','pending','genMonths','sample'].forEach(k=>S[k]=S.other[k]);S.mode='air'}if(S.other){delete S.other;store.save()}initAuto();initClient();setTimeout(checkCallouts,1500);setTimeout(checkLive,2500);
+ if(!S.simSince)S.simSince=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z');if(S.carrier!=='FZ'||(S.fzVer||0)<2)toFZ();delete S.eyBak;applyCarrier();if(S.mode!=='air'&&S.other){['duties','notices','pending','genMonths','sample'].forEach(k=>S[k]=S.other[k]);S.mode='air'}if(S.other){delete S.other;store.save()}initAuto();initClient();setTimeout(checkCallouts,1500);setTimeout(checkLive,2500);
  $('storeNote').textContent=ref?'Saved to your Claude account, so it syncs across your devices.':(typeof claude==='undefined'?'Saved on this phone. Copy a backup now and then to keep it safe.':'Saved on this device only. Copy a backup to keep it safe.');render()});
 }
 </script>
